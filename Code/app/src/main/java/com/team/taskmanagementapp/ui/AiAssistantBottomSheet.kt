@@ -16,6 +16,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -699,6 +701,42 @@ fun AiAssistantBottomSheet(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val suggestions = listOf(
+                "Today's tasks" to "Show my tasks for today",
+                "Create a task" to "Help me create a task",
+                "Update progress" to "Help me update task progress"
+            )
+
+            suggestions.forEach { (label, prompt) ->
+                AssistChip(
+                    onClick = {
+                        inputTextValue = TextFieldValue(
+                            prompt,
+                            TextRange(prompt.length)
+                        )
+                    },
+                    enabled = !isThinking,
+                    label = {
+                        Text(
+                            text = label,
+                            fontSize = 11.sp,
+                            color = TaskFlowPrimary
+                        )
+                    },
+                    shape = RoundedCornerShape(20.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         // ── Input Area: Text Field, Voice/Mic, and Send Button ────────────
         Row(

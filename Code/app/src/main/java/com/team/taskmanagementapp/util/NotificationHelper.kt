@@ -16,8 +16,11 @@ import com.team.taskmanagementapp.data.local.entity.Task
 
 internal object NotificationHelper {
     private const val CHANNEL_ID = "task_reminders"
+    private const val DAILY_SUMMARY_CHANNEL_ID = "daily_summary"
+    private const val DAILY_SUMMARY_ID = -1001
 
     fun showReminder(context: Context, task: Task) {
+        if (!NotificationPreferences.taskRemindersEnabled(context)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -52,6 +55,54 @@ internal object NotificationHelper {
             .setAutoCancel(true)
             .build()
         manager.notify(task.id, notification)
+    }
+
+    fun areNotificationsAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) return false
+        return context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
+    }
+
+    fun showDailySummary(context: Context, summary: DailyTaskSummary) {
+        if (!NotificationPreferences.dailySummaryEnabled(context) || !areNotificationsAllowed(context)) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                DAILY_SUMMARY_CHANNEL_ID,
+                context.getString(R.string.daily_summary_channel),
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+        )
+        val openApp = PendingIntent.getActivity(
+            context,
+            DAILY_SUMMARY_ID,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val body = context.getString(
+            R.string.daily_summary_message,
+            summary.dueToday,
+            summary.overdueFromEarlierDays,
+            summary.completedToday
+        )
+        val notification = NotificationCompat.Builder(context, DAILY_SUMMARY_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_nav_calendar)
+            .setContentTitle(context.getString(R.string.daily_summary_title))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(DAILY_SUMMARY_ID, notification)
+    }
+
+    fun cancelDailySummary(context: Context) {
+        context.getSystemService(NotificationManager::class.java)?.cancel(DAILY_SUMMARY_ID)
     }
 
     private const val STREAK_CHANNEL_ID = "streak_protection_channel"

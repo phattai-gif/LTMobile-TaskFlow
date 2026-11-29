@@ -8,4 +8,11 @@
     <string name="backup_empty_title">No backups yet</string>
     <string name="backup_empty_description">Export your tasks to create your first backup.</string>
     <string name="backup_recent_empty">Your exported backups will appear here.</string>
+    <string name="daily_summary_channel">Daily summary</string>
+    <string name="daily_summary_title">Your daily task summary</string>
+    <string name="daily_summary_message">%1$d due today · %2$d from earlier days · %3$d completed today</string>
+    <string name="notification_permission_title">Allow notifications</string>
+    <string name="notification_permission_message">Allow TaskFlow notifications in Android settings, then turn on the option again.</string>
+    <string name="notification_open_settings">Open Android settings</string>
+    <string name="notification_permission_blocked">Notifications are blocked by Android</string>
 </resources>

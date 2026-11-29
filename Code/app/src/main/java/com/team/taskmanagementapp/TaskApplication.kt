@@ -6,12 +6,14 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.auth.FirebaseAuth
 import com.team.taskmanagementapp.util.TaskReminderRecovery
+import com.team.taskmanagementapp.util.DailySummaryScheduler
 
 class TaskApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         FirebaseApp.initializeApp(this)
         TaskReminderRecovery.observeTasks(this)
+        DailySummaryScheduler.sync(this)
         com.team.taskmanagementapp.util.StreakProtectionManager.scheduleStreakReminder(this)
 
         // Observe database changes to automatically refresh Home Screen Widgets

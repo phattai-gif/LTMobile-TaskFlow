@@ -1,13 +1,19 @@
 package com.team.taskmanagementapp.ui.settings
 
+import android.Manifest
 import android.content.ContextWrapper
 import android.content.Intent
-import android.net.Uri
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.team.taskmanagementapp.util.BiometricAuthHelper
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,12 +24,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -33,11 +41,10 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Dialpad
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,8 +53,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,21 +64,35 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.firebase.auth.FirebaseAuth
+import com.team.taskmanagementapp.R
 import com.team.taskmanagementapp.ui.pin.PinScreenMode
 import com.team.taskmanagementapp.ui.pin.SetPinScreen
 import com.team.taskmanagementapp.ui.theme.TaskFlowPrimary
 import com.team.taskmanagementapp.util.PinManager
+import com.team.taskmanagementapp.util.DailySummaryScheduler
+import com.team.taskmanagementapp.util.NotificationHelper
+import com.team.taskmanagementapp.util.NotificationPreferences
 import java.util.Locale
+
+private enum class NotificationSetting { TASK_REMINDERS, DAILY_SUMMARY }
 
 @Composable
 fun SettingsScreen(
@@ -105,12 +124,101 @@ fun SettingsScreen(
     // Security & Preferences states
     var pinLockEnabled by remember { mutableStateOf(pinManager.isPinLockEnabled()) }
     var biometricEnabled by remember { mutableStateOf(pinManager.isBiometricEnabled()) }
-    var taskRemindersEnabled by rememberSaveable { mutableStateOf(true) }
+    var taskRemindersEnabled by remember {
+        mutableStateOf(NotificationPreferences.taskRemindersEnabled(context))
+    }
+    var dailySummaryEnabled by remember {
+        mutableStateOf(NotificationPreferences.dailySummaryEnabled(context))
+    }
+    var notificationsAllowed by remember {
+        mutableStateOf(NotificationHelper.areNotificationsAllowed(context))
+    }
+    var pendingNotificationSetting by rememberSaveable {
+        mutableStateOf<NotificationSetting?>(null)
+    }
+    var showNotificationPermissionDialog by rememberSaveable { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAllowed = NotificationHelper.areNotificationsAllowed(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    fun applyNotificationSetting(setting: NotificationSetting, enabled: Boolean) {
+        when (setting) {
+            NotificationSetting.TASK_REMINDERS -> {
+                NotificationPreferences.setTaskRemindersEnabled(context, enabled)
+                taskRemindersEnabled = enabled
+            }
+            NotificationSetting.DAILY_SUMMARY -> {
+                DailySummaryScheduler.setEnabled(context, enabled)
+                dailySummaryEnabled = enabled
+            }
+        }
+    }
+
+    val requestNotifications = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationsAllowed = NotificationHelper.areNotificationsAllowed(context)
+        val setting = pendingNotificationSetting
+        pendingNotificationSetting = null
+        if (granted && notificationsAllowed && setting != null) {
+            applyNotificationSetting(setting, true)
+        } else if (setting != null) {
+            showNotificationPermissionDialog = true
+        }
+    }
+
+    fun changeNotificationSetting(setting: NotificationSetting, enabled: Boolean) {
+        notificationsAllowed = NotificationHelper.areNotificationsAllowed(context)
+        when {
+            !enabled || notificationsAllowed -> applyNotificationSetting(setting, enabled)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED -> {
+                pendingNotificationSetting = setting
+                requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> showNotificationPermissionDialog = true
+        }
+    }
 
     // Dialog & PIN Screen states
     var activePinMode by remember { mutableStateOf<PinScreenMode?>(null) }
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
     var featureNoticeMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    if (showNotificationPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotificationPermissionDialog = false },
+            title = { Text(stringResource(R.string.notification_permission_title)) },
+            text = { Text(stringResource(R.string.notification_permission_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNotificationPermissionDialog = false
+                    try {
+                        context.startActivity(
+                            Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+                        )
+                    } catch (_: Exception) {
+                        featureNoticeMessage = "Unable to open system notification settings."
+                    }
+                }) {
+                    Text(stringResource(R.string.notification_open_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNotificationPermissionDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
 
     // Resolve Account Details
     val isGoogleAccount = remember(currentUser) {
@@ -227,7 +335,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.White)
     ) {
         // ── Top Bar: Title ───────────────────────────────────────────────────
         Row(
@@ -254,6 +362,8 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // Leave a clear area for the app's floating AI button above the bottom bar.
+                .padding(bottom = 96.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -264,8 +374,8 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                border = BorderStroke(1.dp, Color(0xFFD8D7E8)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column {
                     SettingsSwitchRow(
@@ -305,7 +415,7 @@ fun SettingsScreen(
                         icon = Icons.Outlined.Fingerprint,
                         iconTint = Color(0xFF2563EB),
                         title = "Biometric Unlock",
-                        subtitle = "Unlock with fingerprint",
+                        subtitle = "Unlock with fingerprint or face recognition",
                         checked = biometricEnabled,
                         onCheckedChange = { enable ->
                             if (enable) {
@@ -354,13 +464,13 @@ fun SettingsScreen(
             }
 
             // ── Section 2: Notifications ──────────────────────────────────────
-            SettingsSectionHeader(title = "Notifications")
+            SettingsSectionHeader(title = "Notifications", modifier = Modifier.padding(top = 20.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                border = BorderStroke(1.dp, Color(0xFFD8D7E8)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column {
                     SettingsSwitchRow(
@@ -368,53 +478,48 @@ fun SettingsScreen(
                         title = "Task Reminders",
                         subtitle = "Get notified when tasks are due",
                         checked = taskRemindersEnabled,
-                        onCheckedChange = { taskRemindersEnabled = it }
+                        onCheckedChange = {
+                            changeNotificationSetting(NotificationSetting.TASK_REMINDERS, it)
+                        }
                     )
                     HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
-                    SettingsClickableRow(
-                        icon = Icons.Outlined.Settings,
-                        title = "System permissions",
-                        subtitle = "Manage notification access in Android",
-                        onClick = {
-                            try {
-                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                    Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                        putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
-                                    }
-                                } else {
-                                    Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = Uri.fromParts("package", context.packageName, null)
-                                    }
-                                }
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                featureNoticeMessage = "Unable to open system notification settings."
-                            }
+                    SettingsSwitchRow(
+                        icon = Icons.Outlined.AccessTime,
+                        title = "Daily Summary",
+                        subtitle = "Receive a daily overview of your tasks",
+                        checked = dailySummaryEnabled,
+                        onCheckedChange = {
+                            changeNotificationSetting(NotificationSetting.DAILY_SUMMARY, it)
                         }
                     )
                 }
             }
+            if (!notificationsAllowed && (taskRemindersEnabled || dailySummaryEnabled)) {
+                TextButton(onClick = { showNotificationPermissionDialog = true }) {
+                    Text(stringResource(R.string.notification_permission_blocked), fontSize = 12.sp)
+                }
+            }
 
-            // ── Section 3: Data ───────────────────────────────────────────────
-            SettingsSectionHeader(title = "Data")
+            // ── Section 3: Backup & Restore ───────────────────────────────────
+            SettingsSectionHeader(title = "Backup & Restore", modifier = Modifier.padding(top = 20.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                border = BorderStroke(1.dp, Color(0xFFD8D7E8)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column {
                     SettingsClickableRow(
-                        icon = Icons.Outlined.FileDownload,
-                        title = "Export JSON backup",
-                        subtitle = "Save a copy of your task data",
+                        icon = Icons.Outlined.FileUpload,
+                        title = "Export Tasks",
+                        subtitle = "Save your tasks to a backup file",
                         onClick = onNavigateToExport
                     )
                     HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
                     SettingsClickableRow(
-                        icon = Icons.Outlined.Restore,
-                        title = "Restore JSON backup",
+                        icon = Icons.Outlined.FileDownload,
+                        title = "Import Tasks",
                         subtitle = "Import tasks from a backup file",
                         onClick = onNavigateToRestore
                     )
@@ -422,31 +527,31 @@ fun SettingsScreen(
             }
 
             // ── Section 4: About ──────────────────────────────────────────────
-            SettingsSectionHeader(title = "About")
+            SettingsSectionHeader(title = "About", modifier = Modifier.padding(top = 20.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                border = BorderStroke(1.dp, Color(0xFFD8D7E8)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 24.dp, horizontal = 16.dp),
+                        .padding(vertical = 20.dp, horizontal = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFEEF4FF),
-                        modifier = Modifier.size(52.dp)
+                        color = Color(0xFFE0E0FF),
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "TaskFlow",
                                 tint = TaskFlowPrimary,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
@@ -455,8 +560,8 @@ fun SettingsScreen(
 
                     Text(
                         text = "TaskFlow",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Normal,
                         color = Color(0xFF111827)
                     )
 
@@ -464,7 +569,7 @@ fun SettingsScreen(
 
                     Text(
                         text = "Version 1.0",
-                        fontSize = 13.sp,
+                        fontSize = 11.sp,
                         color = Color(0xFF6B7280)
                     )
 
@@ -472,9 +577,9 @@ fun SettingsScreen(
 
                     Text(
                         text = "Privacy Policy & Terms of Service",
-                        fontSize = 13.sp,
+                        fontSize = 10.sp,
                         color = TaskFlowPrimary,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Normal,
                         modifier = Modifier.clickable {
                             featureNoticeMessage = "TaskFlow Privacy Policy & Terms of Service (Version 1.0)."
                         }
@@ -482,7 +587,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsSectionHeader(title = "Account")
+            SettingsSectionHeader(title = "Account", modifier = Modifier.padding(top = 20.dp))
             // Account details follow the wireframe sections. ─────────────────────────
             Column(
                 modifier = Modifier
@@ -644,12 +749,13 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsSectionHeader(title: String) {
+private fun SettingsSectionHeader(title: String, modifier: Modifier = Modifier) {
     Text(
         text = title,
-        fontSize = 17.sp,
-        fontWeight = FontWeight.Bold,
-        color = Color(0xFF111827)
+        fontSize = 16.sp,
+        fontWeight = FontWeight.Normal,
+        color = Color(0xFF111827),
+        modifier = modifier
     )
 }
 
@@ -665,7 +771,8 @@ private fun SettingsSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .heightIn(min = 72.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -673,32 +780,45 @@ private fun SettingsSwitchRow(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
                 text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
                 color = Color(0xFF1F2937)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                fontSize = 12.sp,
+                fontSize = 10.sp,
+                lineHeight = 15.sp,
                 color = Color(0xFF6B7280)
             )
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = TaskFlowPrimary,
-                uncheckedThumbColor = Color(0xFF9CA3AF),
-                uncheckedTrackColor = Color(0xFFE5E7EB)
-            )
+        SettingsSwitch(checked)
+    }
+}
+
+/** The whole row is the accessible switch; this canvas only draws its compact visual. */
+@Composable
+private fun SettingsSwitch(checked: Boolean) {
+    val progress by animateFloatAsState(if (checked) 1f else 0f, label = "Settings switch")
+    Canvas(modifier = Modifier.size(width = 36.dp, height = 24.dp)) {
+        val radius = 10.dp.toPx()
+        val trackHeight = 12.dp.toPx()
+        drawRoundRect(
+            color = if (checked) TaskFlowPrimary.copy(alpha = 0.65f) else Color(0xFF8B8B97),
+            topLeft = Offset(0f, (size.height - trackHeight) / 2),
+            size = Size(size.width, trackHeight),
+            cornerRadius = CornerRadius(trackHeight / 2)
+        )
+        drawCircle(
+            color = if (checked) TaskFlowPrimary else Color(0xFF202124),
+            radius = radius,
+            center = Offset(radius + (size.width - 2 * radius) * progress, size.height / 2)
         )
     }
 }
@@ -715,7 +835,8 @@ private fun SettingsClickableRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .heightIn(min = 72.dp)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -723,20 +844,21 @@ private fun SettingsClickableRow(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(
                 text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
                 color = if (enabled) Color(0xFF1F2937) else Color(0xFF94A3B8)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                fontSize = 12.sp,
+                fontSize = 10.sp,
+                lineHeight = 15.sp,
                 color = if (enabled) Color(0xFF6B7280) else Color(0xFF94A3B8)
             )
         }

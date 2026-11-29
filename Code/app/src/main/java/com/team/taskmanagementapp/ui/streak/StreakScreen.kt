@@ -107,14 +107,14 @@ fun StreakContent(
             .fillMaxSize()
             .background(Color(0xFFFAFAFC))
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // ── Top Title ───────────────────────────────────────────────────────
         Text(
             text = stringResource(R.string.streak_screen_title),
             fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             color = Color(0xFF1F2937),
             modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
         )

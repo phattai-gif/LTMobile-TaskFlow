@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -42,9 +46,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.team.taskmanagementapp.ui.theme.TaskFlowPrimary
@@ -289,272 +295,285 @@ fun SetPinScreen(
         }
     }
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(Color.White)
-            .padding(horizontal = 24.dp)
+            .safeDrawingPadding()
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // ── Top Navigation Bar ──────────────────────────────────────────────
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        val compactLayout = maxHeight < 760.dp || LocalDensity.current.fontScale > 1.3f
+        val keypadSize = minOf(76.dp, (maxWidth - 48.dp) / 3)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (compactLayout) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(horizontal = 24.dp)
         ) {
-            if (mode != PinScreenMode.UNLOCK) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = Color(0xFF1F2937)
-                    )
-                }
-            } else {
-                Spacer(modifier = Modifier.width(4.dp))
-                androidx.compose.material3.TextButton(onClick = onBack) {
-                    Text(
-                        text = "Sign out",
-                        color = Color(0xFFDC2626),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-        }
+            Spacer(modifier = Modifier.height(16.dp))
 
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // ── Top Icon Badge (Rounded Square with Blue Checkmark) ─────────────
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = if (isSuccessAnim) Color(0xFFDCFCE7) else Color.White,
-                border = BorderStroke(1.2.dp, if (isSuccessAnim) Color(0xFF86EFAC) else Color(0xFFE2E8F0)),
-                shadowElevation = 2.dp,
-                modifier = Modifier.size(72.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isSuccessAnim) Icons.Filled.CheckCircle else if (isOnlyBiometric) Icons.Outlined.Fingerprint else Icons.Filled.CheckCircle,
-                        contentDescription = if (isSuccessAnim) "Success" else if (isOnlyBiometric) "Fingerprint Unlock" else "Security PIN",
-                        tint = if (isSuccessAnim) Color(0xFF16A34A) else TaskFlowPrimary,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(26.dp))
-
-        // ── Title & Subtitle ────────────────────────────────────────────────
-        Text(
-            text = if (isSuccessAnim) "Verified!" else title,
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isSuccessAnim) Color(0xFF16A34A) else Color(0xFF111827),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = if (isSuccessAnim) "Opening TaskFlow..." else subtitle,
-            fontSize = 13.5.sp,
-            color = if (isSuccessAnim) Color(0xFF15803D) else Color(0xFF6B7280),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        // Error message if any
-        if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = errorMessage.orEmpty(),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color(0xFFDC2626),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        if (isOnlyBiometric) {
-            Spacer(modifier = Modifier.weight(0.7f))
-
-            Column(
+            // ── Top Navigation Bar ──────────────────────────────────────────────
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (mode != PinScreenMode.UNLOCK) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color(0xFF1F2937)
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    androidx.compose.material3.TextButton(onClick = onBack) {
+                        Text(
+                            text = "Sign out",
+                            color = Color(0xFFDC2626),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // ── Top Icon Badge (Rounded Square with Blue Checkmark) ─────────────
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    onClick = { if (!isSuccessAnim) triggerBiometricPrompt() },
-                    shape = CircleShape,
-                    color = if (isSuccessAnim) Color(0xFFDCFCE7) else Color(0xFFEFF6FF),
-                    border = BorderStroke(1.5.dp, if (isSuccessAnim) Color(0xFF86EFAC) else Color(0xFFBFDBFE)),
-                    modifier = Modifier.size(108.dp)
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (isSuccessAnim) Color(0xFFDCFCE7) else Color.White,
+                    border = BorderStroke(1.2.dp, if (isSuccessAnim) Color(0xFF86EFAC) else Color(0xFFE2E8F0)),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(72.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isSuccessAnim) Icons.Filled.CheckCircle else Icons.Outlined.Fingerprint,
-                            contentDescription = "Scan Fingerprint",
+                            imageVector = if (isSuccessAnim) Icons.Filled.CheckCircle else if (isOnlyBiometric) Icons.Outlined.Fingerprint else Icons.Filled.CheckCircle,
+                            contentDescription = if (isSuccessAnim) "Success" else if (isOnlyBiometric) "Fingerprint Unlock" else "Security PIN",
                             tint = if (isSuccessAnim) Color(0xFF16A34A) else TaskFlowPrimary,
-                            modifier = Modifier.size(60.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                if (isSuccessAnim) {
-                    androidx.compose.material3.LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth(0.55f)
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                        color = Color(0xFF16A34A),
-                        trackColor = Color(0xFFDCFCE7)
-                    )
-                } else {
-                    androidx.compose.material3.Button(
-                        onClick = { triggerBiometricPrompt() },
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                            containerColor = TaskFlowPrimary
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Fingerprint,
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "Scan Fingerprint",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp
+                            modifier = Modifier.size(36.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1.3f))
-        } else {
-            Spacer(modifier = Modifier.height(34.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
-            // ── 4 PIN Indicator Dots with Shake Animation ───────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                for (i in 0 until 4) {
-                    val isFilled = if (isSuccessAnim) true else (i < enteredPin.length)
-                    PinIndicatorDot(
-                        isFilled = isFilled,
-                        customColor = if (isSuccessAnim) Color(0xFF16A34A) else null
-                    )
-                    if (i < 3) {
-                        Spacer(modifier = Modifier.width(18.dp))
-                    }
-                }
+            // ── Title & Subtitle ────────────────────────────────────────────────
+            Text(
+                text = if (isSuccessAnim) "Verified!" else title,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isSuccessAnim) Color(0xFF16A34A) else Color(0xFF111827),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = if (isSuccessAnim) "Opening TaskFlow..." else subtitle,
+                fontSize = 13.5.sp,
+                color = if (isSuccessAnim) Color(0xFF15803D) else Color(0xFF6B7280),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Error message if any
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = errorMessage.orEmpty(),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFFDC2626),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            if (isOnlyBiometric) {
+                Spacer(modifier = Modifier.weight(0.7f))
 
-            // ── Numeric Keypad (Dialpad) Matching Wireframe ─────────────────────
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Row 1: 1, 2 (ABC), 3 (DEF)
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    KeypadButton(number = "1", subtext = "", onClick = { onDigitClick("1") })
-                    KeypadButton(number = "2", subtext = "ABC", onClick = { onDigitClick("2") })
-                    KeypadButton(number = "3", subtext = "DEF", onClick = { onDigitClick("3") })
-                }
-
-                // Row 2: 4 (GHI), 5 (JKL), 6 (MNO)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    KeypadButton(number = "4", subtext = "GHI", onClick = { onDigitClick("4") })
-                    KeypadButton(number = "5", subtext = "JKL", onClick = { onDigitClick("5") })
-                    KeypadButton(number = "6", subtext = "MNO", onClick = { onDigitClick("6") })
-                }
-
-                // Row 3: 7 (PQRS), 8 (TUV), 9 (WXYZ)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    KeypadButton(number = "7", subtext = "PQRS", onClick = { onDigitClick("7") })
-                    KeypadButton(number = "8", subtext = "TUV", onClick = { onDigitClick("8") })
-                    KeypadButton(number = "9", subtext = "WXYZ", onClick = { onDigitClick("9") })
-                }
-
-                // Row 4: Biometric, 0, Backspace
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Biometric / Fingerprint button
                     Surface(
-                        onClick = {
-                            if (pinManager.isBiometricEnabled()) {
-                                triggerBiometricPrompt()
-                            } else {
-                                errorMessage = "Biometric unlock is not enabled in Settings."
-                            }
-                        },
+                        onClick = { if (!isSuccessAnim) triggerBiometricPrompt() },
                         shape = CircleShape,
-                        color = Color.Transparent,
-                        modifier = Modifier.size(76.dp)
+                        color = if (isSuccessAnim) Color(0xFFDCFCE7) else Color(0xFFEFF6FF),
+                        border = BorderStroke(1.5.dp, if (isSuccessAnim) Color(0xFF86EFAC) else Color(0xFFBFDBFE)),
+                        modifier = Modifier.size(108.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Outlined.Fingerprint,
-                                contentDescription = "Biometric Unlock",
-                                tint = if (pinManager.isBiometricEnabled()) TaskFlowPrimary else Color(0xFF94A3B8),
-                                modifier = Modifier.size(28.dp)
+                                imageVector = if (isSuccessAnim) Icons.Filled.CheckCircle else Icons.Outlined.Fingerprint,
+                                contentDescription = "Scan Fingerprint",
+                                tint = if (isSuccessAnim) Color(0xFF16A34A) else TaskFlowPrimary,
+                                modifier = Modifier.size(60.dp)
                             )
                         }
                     }
 
-                    // 0 Button
-                    KeypadButton(number = "0", subtext = "", onClick = { onDigitClick("0") })
+                    Spacer(modifier = Modifier.height(28.dp))
 
-                    // Backspace Button
-                    Surface(
-                        onClick = { onBackspaceClick() },
-                        shape = CircleShape,
-                        color = Color.Transparent,
-                        modifier = Modifier.size(76.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
+                    if (isSuccessAnim) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth(0.55f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp)),
+                            color = Color(0xFF16A34A),
+                            trackColor = Color(0xFFDCFCE7)
+                        )
+                    } else {
+                        androidx.compose.material3.Button(
+                            onClick = { triggerBiometricPrompt() },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = TaskFlowPrimary
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Backspace,
-                                contentDescription = "Delete",
-                                tint = Color(0xFF475569),
-                                modifier = Modifier.size(26.dp)
+                                imageVector = Icons.Outlined.Fingerprint,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
                             )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Scan Fingerprint",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.weight(1.3f))
+            } else {
+                Spacer(modifier = Modifier.height(34.dp))
+
+                // ── 4 PIN Indicator Dots with Shake Animation ───────────────────────
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    for (i in 0 until 4) {
+                        val isFilled = if (isSuccessAnim) true else (i < enteredPin.length)
+                        PinIndicatorDot(
+                            isFilled = isFilled,
+                            customColor = if (isSuccessAnim) Color(0xFF16A34A) else null
+                        )
+                        if (i < 3) {
+                            Spacer(modifier = Modifier.width(18.dp))
+                        }
+                    }
+                }
+
+                if (compactLayout) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+
+                // ── Numeric Keypad (Dialpad) Matching Wireframe ─────────────────────
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Row 1: 1, 2 (ABC), 3 (DEF)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        KeypadButton(size = keypadSize, number = "1", subtext = "", onClick = { onDigitClick("1") })
+                        KeypadButton(size = keypadSize, number = "2", subtext = "ABC", onClick = { onDigitClick("2") })
+                        KeypadButton(size = keypadSize, number = "3", subtext = "DEF", onClick = { onDigitClick("3") })
+                    }
+
+                    // Row 2: 4 (GHI), 5 (JKL), 6 (MNO)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        KeypadButton(size = keypadSize, number = "4", subtext = "GHI", onClick = { onDigitClick("4") })
+                        KeypadButton(size = keypadSize, number = "5", subtext = "JKL", onClick = { onDigitClick("5") })
+                        KeypadButton(size = keypadSize, number = "6", subtext = "MNO", onClick = { onDigitClick("6") })
+                    }
+
+                    // Row 3: 7 (PQRS), 8 (TUV), 9 (WXYZ)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        KeypadButton(size = keypadSize, number = "7", subtext = "PQRS", onClick = { onDigitClick("7") })
+                        KeypadButton(size = keypadSize, number = "8", subtext = "TUV", onClick = { onDigitClick("8") })
+                        KeypadButton(size = keypadSize, number = "9", subtext = "WXYZ", onClick = { onDigitClick("9") })
+                    }
+
+                    // Row 4: Biometric, 0, Backspace
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Biometric / Fingerprint button
+                        Surface(
+                            onClick = {
+                                if (pinManager.isBiometricEnabled()) {
+                                    triggerBiometricPrompt()
+                                } else {
+                                    errorMessage = "Biometric unlock is not enabled in Settings."
+                                }
+                            },
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            modifier = Modifier.size(keypadSize)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Fingerprint,
+                                    contentDescription = "Biometric Unlock",
+                                    tint = if (pinManager.isBiometricEnabled()) TaskFlowPrimary else Color(0xFF94A3B8),
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
+
+                        // 0 Button
+                        KeypadButton(size = keypadSize, number = "0", subtext = "", onClick = { onDigitClick("0") })
+
+                        // Backspace Button
+                        Surface(
+                            onClick = { onBackspaceClick() },
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            modifier = Modifier.size(keypadSize)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.Backspace,
+                                    contentDescription = "Delete",
+                                    tint = Color(0xFF475569),
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -585,13 +604,14 @@ private fun PinIndicatorDot(isFilled: Boolean, customColor: Color? = null) {
 private fun KeypadButton(
     number: String,
     subtext: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    size: Dp
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = Color(0xFFF8FAFC),
-        modifier = Modifier.size(76.dp)
+        modifier = Modifier.size(size)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),

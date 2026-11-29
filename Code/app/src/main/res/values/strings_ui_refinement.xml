@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="create_task_saving">Saving…</string>
+    <string name="ai_assistant_header">Trợ lý AI</string>
+    <string name="ai_voice_prompt">Speak your request</string>
+    <string name="ai_voice_unavailable">Voice input is unavailable on this device.</string>
+    <string name="ai_voice_no_result">No speech was recognized. Please try again.</string>
+    <string name="backup_empty_title">No backups yet</string>
+    <string name="backup_empty_description">Export your tasks to create your first backup.</string>
+    <string name="backup_recent_empty">Your exported backups will appear here.</string>
+</resources>

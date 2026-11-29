@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -85,6 +86,7 @@ import com.team.taskmanagementapp.data.repository.TaskRepository
 import com.team.taskmanagementapp.ui.theme.TaskFlowPrimary
 import com.team.taskmanagementapp.util.TaskReminderTiming
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -148,6 +150,7 @@ fun CreateTaskScreen(
 
     var statusDropdownExpanded by remember { mutableStateOf(false) }
     var reminderDropdownExpanded by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
 
     fun formatDate(millis: Long): String {
         val locale = Locale.getDefault()
@@ -175,6 +178,7 @@ fun CreateTaskScreen(
     val emptyTitleError = stringResource(R.string.create_task_empty_title_error)
 
     fun onSave() {
+        if (isSaving) return
         focusManager.clearFocus()
         val trimmedTitle = titleValue.text.trim()
         if (trimmedTitle.isEmpty()) {
@@ -184,6 +188,7 @@ fun CreateTaskScreen(
             return
         }
 
+        isSaving = true
         coroutineScope.launch {
             try {
                 val now = System.currentTimeMillis()
@@ -212,10 +217,14 @@ fun CreateTaskScreen(
                     requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
                 onBack()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 snackbarHostState.showSnackbar(
                     e.localizedMessage ?: "Failed to save task"
                 )
+            } finally {
+                isSaving = false
             }
         }
     }
@@ -274,7 +283,7 @@ fun CreateTaskScreen(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, enabled = !isSaving) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
@@ -284,25 +293,33 @@ fun CreateTaskScreen(
                 Text(
                     text = stringResource(R.string.create_task_screen_title),
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     color = TaskFlowPrimary,
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 4.dp)
                 )
-                IconButton(onClick = { onSave() }) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .border(2.dp, TaskFlowPrimary, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Save Task",
-                            tint = TaskFlowPrimary,
-                            modifier = Modifier.size(18.dp)
+                IconButton(onClick = { onSave() }, enabled = !isSaving) {
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = TaskFlowPrimary
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .border(2.dp, TaskFlowPrimary, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Save Task",
+                                tint = TaskFlowPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -789,6 +806,7 @@ fun CreateTaskScreen(
             // ── Bottom Button: + Create Task ────────────────────────────────
             Button(
                 onClick = { onSave() },
+                enabled = !isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
@@ -798,15 +816,25 @@ fun CreateTaskScreen(
                     contentColor = Color.White
                 )
             ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = TaskFlowPrimary
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.create_task_action_button),
+                    text = stringResource(
+                        if (isSaving) R.string.create_task_saving else R.string.create_task_action_button
+                    ),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

@@ -116,7 +116,7 @@ fun CalendarContent(
                     Text(
                         text = stringResource(R.string.calendar_title),
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 22.sp
                         ),
                         color = TaskFlowPrimary

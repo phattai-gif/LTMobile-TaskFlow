@@ -118,7 +118,7 @@ internal fun StatsContent(
                 Text(
                     text = stringResource(R.string.stats_title),
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         fontSize = 24.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface

@@ -1,5 +1,12 @@
 package com.team.taskmanagementapp.ui
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -58,6 +65,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,11 +74,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,6 +95,7 @@ import com.team.taskmanagementapp.util.DateTimeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.util.Locale
 
 data class AiChatMessage(
     val id: String = UUID.randomUUID().toString(),
@@ -129,8 +140,26 @@ fun AiAssistantBottomSheet(
         }
     }
 
-    var inputTextValue by remember { mutableStateOf(TextFieldValue("")) }
-    var isListening by remember { mutableStateOf(false) }
+    var inputTextValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+    var isListening by rememberSaveable { mutableStateOf(false) }
+    val voiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        isListening = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spokenText = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spokenText.isNullOrBlank()) {
+                inputTextValue = TextFieldValue(spokenText, TextRange(spokenText.length))
+            } else {
+                Toast.makeText(context, R.string.ai_voice_no_result, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     fun sendMessage(text: String) {
         val trimmed = text.trim()
@@ -194,10 +223,10 @@ fun AiAssistantBottomSheet(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Assistant Title & Subtitle in English
+                // Assistant title and subtitle
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "AI Assistant",
+                        text = stringResource(R.string.ai_assistant_header),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF111827)
@@ -717,18 +746,30 @@ fun AiAssistantBottomSheet(
                 // Voice / Mic Button
                 Surface(
                     onClick = {
-                        isListening = !isListening
-                        if (isListening) {
-                            inputTextValue = TextFieldValue("Create a high priority task for project demo")
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.ai_voice_prompt))
+                        }
+                        isListening = true
+                        try {
+                            voiceLauncher.launch(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            isListening = false
+                            Toast.makeText(context, R.string.ai_voice_unavailable, Toast.LENGTH_SHORT).show()
+                        } catch (_: SecurityException) {
+                            isListening = false
+                            Toast.makeText(context, R.string.ai_voice_unavailable, Toast.LENGTH_SHORT).show()
                         }
                     },
+                    enabled = !isListening && !isThinking,
                     shape = CircleShape,
                     color = if (isListening) TaskFlowPrimary.copy(alpha = 0.15f) else Color(0xFFF1F5F9),
                     modifier = Modifier.size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isListening) Icons.Default.Mic else Icons.Default.Mic,
+                            imageVector = Icons.Default.Mic,
                             contentDescription = "Voice Input",
                             tint = if (isListening) TaskFlowPrimary else Color(0xFF2563EB),
                             modifier = Modifier.size(22.dp)
@@ -743,6 +784,7 @@ fun AiAssistantBottomSheet(
                             sendMessage(inputTextValue.text)
                         }
                     },
+                    enabled = inputTextValue.text.isNotBlank() && !isThinking,
                     shape = CircleShape,
                     color = if (inputTextValue.text.isNotBlank() && !isThinking) TaskFlowPrimary else TaskFlowPrimary.copy(alpha = 0.5f),
                     modifier = Modifier.size(48.dp)

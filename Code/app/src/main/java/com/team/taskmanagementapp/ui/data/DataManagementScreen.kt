@@ -51,7 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +61,7 @@ import com.team.taskmanagementapp.data.local.db.AppDatabase
 import com.team.taskmanagementapp.data.model.ValidationResult
 import com.team.taskmanagementapp.data.repository.TaskRepository
 import com.team.taskmanagementapp.ui.theme.TaskFlowPrimary
+import com.team.taskmanagementapp.R
 import com.team.taskmanagementapp.util.BackupFileInfo
 import com.team.taskmanagementapp.util.BackupManager
 import kotlinx.coroutines.launch
@@ -94,7 +97,7 @@ fun DataManagementScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(Color.White)
     ) {
         Column(
             modifier = Modifier
@@ -131,8 +134,8 @@ fun DataManagementScreen(
             // ── Screen Title & Subtitle ─────────────────────────────────────
             Text(
                 text = "Data Management",
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Medium,
                 color = Color(0xFF1E293B)
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -180,7 +183,7 @@ fun DataManagementScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Backup tasks and Pomodoro history",
+                                text = "Backup your task history",
                                 fontSize = 12.sp,
                                 color = Color(0xFF64748B)
                             )
@@ -246,7 +249,7 @@ fun DataManagementScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Included in backup: $totalTasks tasks · 0 Pomodoro sessions",
+                        text = "Included in backup: $totalTasks tasks",
                         fontSize = 12.sp,
                         color = Color(0xFF64748B)
                     )
@@ -331,7 +334,7 @@ fun DataManagementScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Restore tasks and Pomodoro history from a backup file",
+                                text = "Restore your tasks from a backup file",
                                 fontSize = 12.sp,
                                 color = Color(0xFF64748B)
                             )
@@ -415,13 +418,20 @@ fun DataManagementScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1D4ED8)),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(
+                    modifier = Modifier
+                        .background(
+                            Brush.horizontalGradient(listOf(Color(0xFF1254DB), Color(0xFF178CD3)))
+                        )
+                        .padding(18.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.CheckCircle,
+                            imageVector = if (lastBackup != null) Icons.Filled.CheckCircle
+                            else Icons.Outlined.Restore,
                             contentDescription = null,
                             tint = Color(0xFF93C5FD),
                             modifier = Modifier.size(16.dp)
@@ -438,7 +448,8 @@ fun DataManagementScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Last Backup Successful",
+                        text = if (lastBackup != null) "Last Backup Successful"
+                        else stringResource(R.string.backup_empty_title),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -448,7 +459,7 @@ fun DataManagementScreen(
 
                     val backupSubtitle = lastBackup?.let {
                         "${it.formattedDate} • ${it.formattedSize}"
-                    } ?: "Th9 24, 2026 • 01:41 • 3 KB"
+                    } ?: stringResource(R.string.backup_empty_description)
 
                     Text(
                         text = backupSubtitle,
@@ -464,7 +475,7 @@ fun DataManagementScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(Color(0x33FFFFFF))
                                 .border(BorderStroke(1.dp, Color(0x44FFFFFF)), RoundedCornerShape(20.dp))
-                                .clickable {
+                                .clickable(enabled = lastBackup != null) {
                                     val backup = lastBackup
                                     val file = backup?.let { File(it.filePath) }
                                     if (file != null && file.exists()) {
@@ -497,7 +508,7 @@ fun DataManagementScreen(
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(Color(0x33FFFFFF))
                                 .border(BorderStroke(1.dp, Color(0x44FFFFFF)), RoundedCornerShape(20.dp))
-                                .clickable {
+                                .clickable(enabled = lastBackup != null) {
                                     val backup = lastBackup
                                     val file = backup?.let { File(it.filePath) }
                                     if (file != null && file.exists()) {
@@ -559,18 +570,16 @@ fun DataManagementScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    val displayBackups = recentBackups.ifEmpty {
-                        listOf(
-                            BackupFileInfo(
-                                fileName = "taskflow_backup_20260924_014102.json",
-                                filePath = "",
-                                sizeBytes = 3072L,
-                                timestamp = 1790271662000L
-                            )
+                    if (recentBackups.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.backup_recent_empty),
+                            fontSize = 12.sp,
+                            color = Color(0xFF64748B),
+                            modifier = Modifier.padding(vertical = 8.dp)
                         )
                     }
 
-                    displayBackups.forEach { item ->
+                    recentBackups.forEach { item ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

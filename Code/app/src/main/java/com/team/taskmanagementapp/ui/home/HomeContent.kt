@@ -193,7 +193,7 @@ private fun HomeDashboardSuccessView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -215,7 +215,7 @@ private fun HomeDashboardSuccessView(
                     Text(
                         text = greetingText,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             fontSize = 22.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
@@ -225,22 +225,13 @@ private fun HomeDashboardSuccessView(
                 }
 
                 // Clock icon in top right (Pomodoro shortcut)
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(TaskFlowPrimary.copy(alpha = 0.08f))
-                        .border(
-                            1.dp,
-                            TaskFlowOutlineVariant.copy(alpha = 0.4f),
-                            CircleShape
-                        )
-                        .clickable(onClick = onClockClick),
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = onClockClick,
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.AccessTime,
-                        contentDescription = "Pomodoro Timer",
+                        contentDescription = stringResource(R.string.pomodoro_entry_content_description),
                         tint = TaskFlowPrimary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -263,7 +254,7 @@ private fun HomeDashboardSuccessView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -385,7 +376,7 @@ private fun HomeDashboardSuccessView(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 24.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = TaskFlowSurfaceContainerLowest
@@ -434,7 +425,7 @@ private fun HomeDashboardSuccessView(
                 items = displayedTodayTasks,
                 key = { "today_${it.id}" }
             ) { task ->
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 24.dp)) {
                     HomeTaskCard(
                         task = task,
                         onTaskClick = onTaskClick,
@@ -454,7 +445,7 @@ private fun HomeDashboardSuccessView(
                     fontSize = 18.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
         }
 
@@ -463,7 +454,7 @@ private fun HomeDashboardSuccessView(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 24.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = TaskFlowSurfaceContainerLowest
@@ -518,7 +509,7 @@ private fun HomeDashboardSuccessView(
                 items = upcomingTasks,
                 key = { "upcoming_${it.id}" }
             ) { task ->
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 24.dp)) {
                     HomeTaskCard(
                         task = task,
                         onTaskClick = onTaskClick,
@@ -538,7 +529,7 @@ private fun HomeDashboardSuccessView(
                     fontSize = 18.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
         }
 
@@ -547,7 +538,7 @@ private fun HomeDashboardSuccessView(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 24.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = TaskFlowSurfaceContainerLowest
@@ -580,7 +571,7 @@ private fun HomeDashboardSuccessView(
                 items = completedTasks,
                 key = { "completed_${it.id}" }
             ) { task ->
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 24.dp)) {
                     HomeTaskCard(
                         task = task,
                         onTaskClick = onTaskClick,
@@ -596,7 +587,7 @@ private fun HomeDashboardSuccessView(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 24.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = Color(0xFF0D50C6)

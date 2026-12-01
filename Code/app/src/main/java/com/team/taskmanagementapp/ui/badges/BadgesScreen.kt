@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -251,7 +253,7 @@ private fun BadgePillItem(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .heightIn(min = 48.dp),
         shape = RoundedCornerShape(24.dp),
         color = if (badge.isUnlocked) Color(0xFFF0FDF4) else Color.White,
         border = BorderStroke(
@@ -261,26 +263,41 @@ private fun BadgePillItem(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "${badge.iconEmoji}  ${badge.title}",
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color(0xFF1F2937),
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = badge.iconEmoji,
+                    fontSize = 15.sp
+                )
+                Text(
+                    text = badge.title,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF1F2937),
+                    lineHeight = 18.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Text(
                 text = if (badge.isUnlocked) {
                     stringResource(R.string.badges_status_unlocked)
                 } else {
                     stringResource(R.string.badges_status_locked)
                 },
-                fontSize = 13.sp,
+                fontSize = 12.5.sp,
                 fontWeight = if (badge.isUnlocked) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (badge.isUnlocked) Color(0xFF10B981) else Color(0xFF9CA3AF)
+                color = if (badge.isUnlocked) Color(0xFF10B981) else Color(0xFF9CA3AF),
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -304,18 +321,19 @@ private fun SpecialBadgeCardItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 10.dp)
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
                     text = "${badge.iconEmoji}  ${badge.title}",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF1F2937)
+                    color = Color(0xFF1F2937),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (!badge.description.isNullOrEmpty()) {
                     Text(
@@ -333,9 +351,11 @@ private fun SpecialBadgeCardItem(
                 } else {
                     stringResource(R.string.badges_status_locked)
                 },
-                fontSize = 13.sp,
+                fontSize = 12.5.sp,
                 fontWeight = if (badge.isUnlocked) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (badge.isUnlocked) Color(0xFF10B981) else Color(0xFF9CA3AF)
+                color = if (badge.isUnlocked) Color(0xFF10B981) else Color(0xFF9CA3AF),
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

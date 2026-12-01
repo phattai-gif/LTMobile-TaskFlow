@@ -19,12 +19,13 @@ data class PriorityDistribution(
 data class PomodoroStats(
     val todayMinutes: Int = 0,
     val thisWeekMinutes: Int = 0,
+    val allTimeMinutes: Int = 0,
     val periodMinutes: Int = 0,
     val periodSessionCount: Int = 0,
     val topTasks: List<TaskFocusSummary> = emptyList()
 ) {
     val hasFocus: Boolean
-        get() = periodSessionCount > 0 || todayMinutes > 0 || thisWeekMinutes > 0
+        get() = periodSessionCount > 0 || todayMinutes > 0 || thisWeekMinutes > 0 || allTimeMinutes > 0
 }
 
 data class StatsUiState(

@@ -85,9 +85,19 @@ class StatsViewModel(
             taskRepository.getAllTasks(),
             pomodoroDao.observeTotalFocusMinutesInRange(todayRange.first, todayRange.last),
             pomodoroDao.observeTotalFocusMinutesInRange(weekRange.first, weekRange.last),
+            pomodoroDao.observeTotalFocusMinutesInRange(0L, Long.MAX_VALUE),
             pomodoroDao.observeFocusStatsByTask(period.first, period.last)
-        ) { tasks, todayMinutes, weekMinutes, focusByTask ->
-            calculateStats(tasks, filter, period, zone, todayMinutes, weekMinutes, focusByTask)
+        ) { tasks, todayMinutes, weekMinutes, allTimeMinutes, focusByTask ->
+            calculateStats(
+                tasks = tasks,
+                filter = filter,
+                period = period,
+                zone = zone,
+                todayMinutes = todayMinutes,
+                weekMinutes = weekMinutes,
+                focusByTask = focusByTask,
+                allTimeMinutes = allTimeMinutes
+            )
         }
     }
 
@@ -133,7 +143,8 @@ internal fun calculateStats(
     zone: ZoneId,
     todayMinutes: Int,
     weekMinutes: Int,
-    focusByTask: List<TaskFocusStats>
+    focusByTask: List<TaskFocusStats>,
+    allTimeMinutes: Int = maxOf(todayMinutes, weekMinutes, focusByTask.sumOf { it.totalMinutes })
 ): StatsUiState {
     // Keep the source dashboard's period rules. A completed task is dated by its completion event.
     val tasksInPeriod = if (filter == StatsTimeFilter.ALL_TIME) tasks else tasks.filter { task ->
@@ -172,6 +183,7 @@ internal fun calculateStats(
         pomodoroStats = PomodoroStats(
             todayMinutes = todayMinutes,
             thisWeekMinutes = weekMinutes,
+            allTimeMinutes = allTimeMinutes,
             periodMinutes = focusByTask.sumOf { it.totalMinutes },
             periodSessionCount = focusByTask.sumOf { it.sessionCount },
             topTasks = buildTopTaskSummaries(focusByTask, tasks)

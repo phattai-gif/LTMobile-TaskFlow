@@ -88,6 +88,39 @@ class StatsViewModelTest {
     }
 
     @Test
+    fun allTimeFocusRemainsVisibleWhenCurrentWeekHasNoSessions() {
+        val tasks = listOf(task(1, dueDate = monday.minusWeeks(2)))
+        val thisWeekState = calculateStats(
+            tasks = tasks,
+            filter = StatsTimeFilter.THIS_WEEK,
+            period = statsPeriod(StatsTimeFilter.THIS_WEEK, today, zone),
+            zone = zone,
+            todayMinutes = 0,
+            weekMinutes = 0,
+            focusByTask = emptyList(),
+            allTimeMinutes = 60
+        )
+        assertEquals(0, thisWeekState.pomodoroStats.todayMinutes)
+        assertEquals(0, thisWeekState.pomodoroStats.periodMinutes)
+        assertEquals(60, thisWeekState.pomodoroStats.allTimeMinutes)
+        assertTrue(thisWeekState.pomodoroStats.hasFocus)
+
+        val allTimeState = calculateStats(
+            tasks = tasks,
+            filter = StatsTimeFilter.ALL_TIME,
+            period = statsPeriod(StatsTimeFilter.ALL_TIME, today, zone),
+            zone = zone,
+            todayMinutes = 0,
+            weekMinutes = 0,
+            focusByTask = listOf(TaskFocusStats(1, 60, 4)),
+            allTimeMinutes = 60
+        )
+        assertEquals(60, allTimeState.pomodoroStats.periodMinutes)
+        assertEquals(60, allTimeState.pomodoroStats.allTimeMinutes)
+        assertEquals(4, allTimeState.pomodoroStats.periodSessionCount)
+    }
+
+    @Test
     fun dateFiltersUseLocalMidnightAndExcludeNextPeriod() {
         val dstZone = ZoneId.of("America/New_York")
         val sunday = LocalDate.of(2026, 3, 8)

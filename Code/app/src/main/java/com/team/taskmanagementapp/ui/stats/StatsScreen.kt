@@ -510,49 +510,25 @@ internal fun StatsContent(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(32.dp)
+                        horizontalArrangement = Arrangement.spacedBy(28.dp)
                     ) {
                         // TODAY
-                        Column {
-                            Text(
-                                text = stringResource(R.string.stats_today),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 0.5.sp
-                                ),
-                                color = TaskFlowOutline
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = formatFocusDuration(uiState.pomodoroStats.todayMinutes),
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 22.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        PomodoroMetricColumn(
+                            label = stringResource(R.string.stats_today),
+                            value = formatFocusDuration(uiState.pomodoroStats.todayMinutes)
+                        )
 
-                        // THIS WEEK
-                        Column {
-                            Text(
-                                text = stringResource(R.string.stats_this_week).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    letterSpacing = 0.5.sp
-                                ),
-                                color = TaskFlowOutline
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = formatFocusDuration(uiState.pomodoroStats.thisWeekMinutes),
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 22.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface
+                        // SELECTED PERIOD (THIS WEEK / LAST WEEK / THIS MONTH / ALL TIME)
+                        PomodoroMetricColumn(
+                            label = periodLabel.uppercase(),
+                            value = formatFocusDuration(uiState.pomodoroStats.periodMinutes)
+                        )
+
+                        // ALL TIME (shown alongside when viewing a narrower time filter)
+                        if (uiState.timeFilter != StatsTimeFilter.ALL_TIME) {
+                            PomodoroMetricColumn(
+                                label = stringResource(R.string.stats_all_time).uppercase(),
+                                value = formatFocusDuration(uiState.pomodoroStats.allTimeMinutes)
                             )
                         }
                     }
@@ -663,6 +639,38 @@ private fun StatsMessage(uiState: StatsUiState, periodLabel: String, onRetry: ()
         if (uiState.hasError) {
             TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
         }
+    }
+}
+
+@Composable
+private fun PomodoroMetricColumn(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.5.sp
+            ),
+            color = TaskFlowOutline,
+            maxLines = 1,
+            softWrap = false
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 

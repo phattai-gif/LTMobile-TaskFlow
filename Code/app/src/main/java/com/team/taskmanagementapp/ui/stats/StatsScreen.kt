@@ -510,7 +510,7 @@ internal fun StatsContent(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(28.dp)
+                        horizontalArrangement = Arrangement.spacedBy(32.dp)
                     ) {
                         // TODAY
                         PomodoroMetricColumn(
@@ -523,14 +523,6 @@ internal fun StatsContent(
                             label = periodLabel.uppercase(),
                             value = formatFocusDuration(uiState.pomodoroStats.periodMinutes)
                         )
-
-                        // ALL TIME (shown alongside when viewing a narrower time filter)
-                        if (uiState.timeFilter != StatsTimeFilter.ALL_TIME) {
-                            PomodoroMetricColumn(
-                                label = stringResource(R.string.stats_all_time).uppercase(),
-                                value = formatFocusDuration(uiState.pomodoroStats.allTimeMinutes)
-                            )
-                        }
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))

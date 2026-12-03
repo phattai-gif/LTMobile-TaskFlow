@@ -11,6 +11,7 @@ class TaskApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         FirebaseApp.initializeApp(this)
+        com.team.taskmanagementapp.util.NotificationHelper.ensureChannelsCreated(this)
         TaskReminderRecovery.observeTasks(this)
         com.team.taskmanagementapp.util.StreakProtectionManager.scheduleStreakReminder(this)
 

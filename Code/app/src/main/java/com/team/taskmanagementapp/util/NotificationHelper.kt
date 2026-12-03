@@ -16,6 +16,31 @@ import com.team.taskmanagementapp.data.local.entity.Task
 
 internal object NotificationHelper {
     private const val CHANNEL_ID = "task_reminders"
+    private const val STREAK_CHANNEL_ID = "streak_protection_channel"
+
+    fun ensureChannelsCreated(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+
+        val taskChannel = NotificationChannel(
+            CHANNEL_ID,
+            context.getString(R.string.task_reminder_channel),
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = context.getString(R.string.task_reminder_message)
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(taskChannel)
+
+        val streakChannel = NotificationChannel(
+            STREAK_CHANNEL_ID,
+            "Streak Protection",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Reminders to maintain your active daily streak"
+        }
+        manager.createNotificationChannel(streakChannel)
+    }
 
     fun showReminder(context: Context, task: Task) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -27,13 +52,7 @@ internal object NotificationHelper {
 
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (!manager.areNotificationsEnabled()) return
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                context.getString(R.string.task_reminder_channel),
-                NotificationManager.IMPORTANCE_DEFAULT
-            )
-        )
+        ensureChannelsCreated(context)
 
         val openApp = PendingIntent.getActivity(
             context,
@@ -47,14 +66,13 @@ internal object NotificationHelper {
             .setSmallIcon(R.drawable.ic_nav_calendar)
             .setContentTitle(task.title)
             .setContentText(context.getString(R.string.task_reminder_message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()
         manager.notify(task.id, notification)
     }
-
-    private const val STREAK_CHANNEL_ID = "streak_protection_channel"
 
     fun showStreakProtectionReminder(context: Context, currentStreak: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -66,17 +84,7 @@ internal object NotificationHelper {
 
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (!manager.areNotificationsEnabled()) return
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                STREAK_CHANNEL_ID,
-                "Streak Protection",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Reminders to maintain your active daily streak"
-            }
-            manager.createNotificationChannel(channel)
-        }
+        ensureChannelsCreated(context)
 
         val openApp = PendingIntent.getActivity(
             context,

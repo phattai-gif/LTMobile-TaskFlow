@@ -21,6 +21,15 @@ internal object TaskReminderTiming {
         return deadlineMinute - task.reminderMinutes * MILLIS_PER_MINUTE
     }
 
+    fun dueAt(task: Task): Long? {
+        if (task.isCompleted || task.status == TaskStatus.COMPLETED || task.isPaused ||
+            task.dueDate <= 0L || task.dueTime <= 0L
+        ) {
+            return null
+        }
+        return deadline(task)
+    }
+
     fun statusAfterClockChange(task: Task, now: Long): TaskStatus {
         if (task.isCompleted || task.status == TaskStatus.COMPLETED) return task.status
 

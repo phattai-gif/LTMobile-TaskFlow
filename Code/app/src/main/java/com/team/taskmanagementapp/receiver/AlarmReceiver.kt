@@ -35,9 +35,9 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
 
-        if (intent.action != AlarmScheduler.ACTION_REMINDER ||
-            !intent.hasExtra(AlarmScheduler.EXTRA_TASK_ID)
-        ) {
+        val isReminder = intent.action == AlarmScheduler.ACTION_REMINDER
+        val isDue = intent.action == AlarmScheduler.ACTION_TASK_DUE
+        if ((!isReminder && !isDue) || !intent.hasExtra(AlarmScheduler.EXTRA_TASK_ID)) {
             return
         }
         val taskId = intent.getIntExtra(AlarmScheduler.EXTRA_TASK_ID, 0)
@@ -50,15 +50,22 @@ class AlarmReceiver : BroadcastReceiver() {
                 val task = AppDatabase.getInstance(app).taskDao().getTaskById(taskId.toLong())
                     ?: return@launch
                 val now = System.currentTimeMillis()
-                if (TaskReminderTiming.reminderAt(task) == triggerAt &&
-                    now in triggerAt..TaskReminderTiming.deadline(task)
-                ) {
-                    NotificationHelper.showReminder(app, task)
+                if (isReminder) {
+                    if (TaskReminderTiming.reminderAt(task) == triggerAt &&
+                        now in triggerAt..TaskReminderTiming.deadline(task)
+                    ) {
+                        NotificationHelper.showReminder(app, task)
+                    }
+                } else if (isDue) {
+                    val expectedDue = TaskReminderTiming.dueAt(task)
+                    if (expectedDue == triggerAt && now >= triggerAt - 5_000L) {
+                        NotificationHelper.showOverdueNotification(app, task)
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                Log.e("AlarmReceiver", "Could not show reminder for task $taskId", error)
+                Log.e("AlarmReceiver", "Could not show notification for task $taskId", error)
             } finally {
                 pendingResult.finish()
             }

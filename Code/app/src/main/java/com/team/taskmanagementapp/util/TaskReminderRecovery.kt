@@ -19,6 +19,7 @@ internal object TaskReminderRecovery {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private val scheduledTimes = mutableMapOf<Int, Long>()
+    private val scheduledDueTimes = mutableMapOf<Int, Long>()
 
     fun observeTasks(context: Context) {
         val app = context.applicationContext
@@ -65,25 +66,37 @@ internal object TaskReminderRecovery {
 
                 val now = System.currentTimeMillis()
                 val activeIds = tasks.mapTo(mutableSetOf()) { it.id }
-                for (taskId in scheduledTimes.keys - activeIds) {
+                for (taskId in (scheduledTimes.keys + scheduledDueTimes.keys) - activeIds) {
                     AlarmScheduler.cancel(context, taskId)
                     scheduledTimes.remove(taskId)
+                    scheduledDueTimes.remove(taskId)
                 }
 
                 for (task in tasks) {
                     val triggerAt = TaskReminderTiming.reminderAt(task)
                     val scheduledAt = scheduledTimes[task.id]
-                    if (!restore && triggerAt != null && scheduledAt == triggerAt) {
-                        // A matching inexact alarm may still be waiting for delivery.
-                        continue
+                    if (restore || triggerAt == null || scheduledAt != triggerAt) {
+                        if (triggerAt != null && triggerAt > now &&
+                            AlarmScheduler.schedule(context, task.id, triggerAt)
+                        ) {
+                            scheduledTimes[task.id] = triggerAt
+                        } else if (restore || scheduledAt != null || triggerAt == null) {
+                            AlarmScheduler.cancel(context, task.id)
+                            scheduledTimes.remove(task.id)
+                        }
                     }
-                    if (triggerAt != null && triggerAt > now &&
-                        AlarmScheduler.schedule(context, task.id, triggerAt)
-                    ) {
-                        scheduledTimes[task.id] = triggerAt
-                    } else if (restore || scheduledAt != null || triggerAt == null) {
-                        AlarmScheduler.cancel(context, task.id)
-                        scheduledTimes.remove(task.id)
+
+                    val dueAt = TaskReminderTiming.dueAt(task)
+                    val scheduledDue = scheduledDueTimes[task.id]
+                    if (restore || dueAt == null || scheduledDue != dueAt) {
+                        if (dueAt != null && dueAt > now &&
+                            AlarmScheduler.scheduleDue(context, task.id, dueAt)
+                        ) {
+                            scheduledDueTimes[task.id] = dueAt
+                        } else if (restore || scheduledDue != null || dueAt == null) {
+                            AlarmScheduler.cancelDue(context, task.id)
+                            scheduledDueTimes.remove(task.id)
+                        }
                     }
                 }
                 if (restore) {

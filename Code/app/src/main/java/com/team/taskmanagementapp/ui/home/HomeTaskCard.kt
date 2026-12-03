@@ -76,9 +76,10 @@ fun HomeTaskCard(
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val deadline = DateTimeUtils.getCombinedDueTimestamp(task.dueDate, task.dueTime ?: 0L)
+    val dueMinuteStart = if (deadline > 0L) deadline - 59_999L else 0L
     val isOverdue = !task.isCompleted && (
         task.status == HomeTaskStatus.OVERDUE ||
-            (deadline > 0L && deadline < System.currentTimeMillis())
+            (dueMinuteStart > 0L && dueMinuteStart <= System.currentTimeMillis())
         )
 
     // Stripe & indicator color

@@ -15,12 +15,26 @@ import com.team.taskmanagementapp.R
 import com.team.taskmanagementapp.data.local.entity.Task
 
 internal object NotificationHelper {
-    private const val CHANNEL_ID = "task_reminders"
+    private const val CHANNEL_ID = "task_reminders_v2"
     private const val STREAK_CHANNEL_ID = "streak_protection_channel"
+    private const val PREFS_NAME = "taskflow_notification_prefs"
+    private const val KEY_TASK_REMINDERS_ENABLED = "task_reminders_enabled"
+
+    fun isTaskRemindersEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_TASK_REMINDERS_ENABLED, true)
+    }
+
+    fun setTaskRemindersEnabled(context: Context, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_TASK_REMINDERS_ENABLED, enabled).commit()
+        TaskReminderRecovery.syncNow(context)
+    }
 
     fun ensureChannelsCreated(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.deleteNotificationChannel("task_reminders")
 
         val taskChannel = NotificationChannel(
             CHANNEL_ID,
@@ -43,6 +57,7 @@ internal object NotificationHelper {
     }
 
     fun showReminder(context: Context, task: Task) {
+        if (!isTaskRemindersEnabled(context)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -66,8 +81,10 @@ internal object NotificationHelper {
             .setSmallIcon(R.drawable.ic_nav_calendar)
             .setContentTitle(task.title)
             .setContentText(context.getString(R.string.task_reminder_message))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()
@@ -75,6 +92,7 @@ internal object NotificationHelper {
     }
 
     fun showOverdueNotification(context: Context, task: Task) {
+        if (!isTaskRemindersEnabled(context)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -98,8 +116,10 @@ internal object NotificationHelper {
             .setSmallIcon(R.drawable.ic_nav_calendar)
             .setContentTitle("⏰ ${task.title}")
             .setContentText(context.getString(R.string.task_due_message))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()

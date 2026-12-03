@@ -204,7 +204,10 @@ fun CreateTaskScreen(
                 )
                 repository.insert(newTask)
                 val reminderAt = TaskReminderTiming.reminderAt(newTask)
-                if (reminderAt != null && reminderAt > System.currentTimeMillis()) {
+                val dueAt = TaskReminderTiming.dueAt(newTask)
+                val hasUpcomingAlert = (reminderAt != null && reminderAt > System.currentTimeMillis()) ||
+                    (dueAt != null && dueAt > System.currentTimeMillis())
+                if (hasUpcomingAlert) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                             PackageManager.PERMISSION_GRANTED

@@ -27,7 +27,8 @@ internal object TaskReminderTiming {
         ) {
             return null
         }
-        return deadline(task)
+        // Trigger due notification right at the start of the selected minute (HH:mm:00.000).
+        return deadline(task) - (MILLIS_PER_MINUTE - 1)
     }
 
     fun statusAfterClockChange(task: Task, now: Long): TaskStatus {

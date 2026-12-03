@@ -30,6 +30,13 @@ internal object TaskReminderRecovery {
         }
     }
 
+    fun syncNow(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            sync(app, restore = true)
+        }
+    }
+
     fun restore(context: Context, pendingResult: BroadcastReceiver.PendingResult) {
         val app = context.applicationContext
         scope.launch {
@@ -64,12 +71,25 @@ internal object TaskReminderRecovery {
                     dao.getActiveTasksSync()
                 }
 
+                val remindersEnabled = NotificationHelper.isTaskRemindersEnabled(context)
                 val now = System.currentTimeMillis()
                 val activeIds = tasks.mapTo(mutableSetOf()) { it.id }
                 for (taskId in (scheduledTimes.keys + scheduledDueTimes.keys) - activeIds) {
                     AlarmScheduler.cancel(context, taskId)
                     scheduledTimes.remove(taskId)
                     scheduledDueTimes.remove(taskId)
+                }
+
+                if (!remindersEnabled) {
+                    for (taskId in activeIds) {
+                        AlarmScheduler.cancel(context, taskId)
+                        scheduledTimes.remove(taskId)
+                        scheduledDueTimes.remove(taskId)
+                    }
+                    if (restore) {
+                        StreakProtectionManager.scheduleStreakReminder(context)
+                    }
+                    return
                 }
 
                 for (task in tasks) {
@@ -81,7 +101,7 @@ internal object TaskReminderRecovery {
                         ) {
                             scheduledTimes[task.id] = triggerAt
                         } else if (restore || scheduledAt != null || triggerAt == null) {
-                            AlarmScheduler.cancel(context, task.id)
+                            AlarmScheduler.cancelReminder(context, task.id)
                             scheduledTimes.remove(task.id)
                         }
                     }

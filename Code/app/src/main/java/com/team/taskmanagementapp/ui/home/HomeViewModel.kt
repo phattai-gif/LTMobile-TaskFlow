@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
+import com.team.taskmanagementapp.util.DateTimeUtils
 import com.team.taskmanagementapp.util.StreakCalculator
 
 class HomeViewModel(
@@ -103,8 +104,17 @@ class HomeViewModel(
 
         val totalCount = tasks.size
         val completedCount = tasks.count { it.isCompleted }
-        val overdueCount = tasks.count { !it.isCompleted && it.dueDate > 0L && it.dueDate < todayStart }
-        val pendingCount = tasks.count { !it.isCompleted && (it.dueDate <= 0L || it.dueDate >= todayStart) }
+        val isTaskOverdue: (HomeTaskUiModel) -> Boolean = { task ->
+            if (task.isCompleted) {
+                false
+            } else {
+                val combined = DateTimeUtils.getCombinedDueTimestamp(task.dueDate, task.dueTime ?: 0L)
+                val dueMinuteStart = if (combined > 0L) combined - 59_999L else 0L
+                task.status == HomeTaskStatus.OVERDUE || (dueMinuteStart > 0L && dueMinuteStart <= now)
+            }
+        }
+        val overdueCount = tasks.count(isTaskOverdue)
+        val pendingCount = tasks.count { !it.isCompleted && !isTaskOverdue(it) }
         val weeklyAddedCount = tasks.count { it.dueDate >= weekAgoStart }
 
         val metrics = HomeSummaryMetrics(
@@ -225,17 +235,9 @@ class HomeViewModel(
         while (true) {
             emit(Unit)
 
-            val nextMidnight = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, 1)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-
-            val waitMillis = (
-                    nextMidnight - System.currentTimeMillis()
-                    ).coerceIn(1_000L, 60_000L)
+            val now = System.currentTimeMillis()
+            val millisUntilNextMinute = 60_000L - (now % 60_000L)
+            val waitMillis = (millisUntilNextMinute + 250L).coerceIn(1_000L, 10_000L)
 
             delay(waitMillis)
         }

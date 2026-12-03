@@ -71,7 +71,7 @@ internal object NotificationHelper {
 
         val openApp = PendingIntent.getActivity(
             context,
-            0,
+            task.id + 1000,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
@@ -79,9 +79,9 @@ internal object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_nav_calendar)
-            .setContentTitle(task.title)
+            .setContentTitle("🔔 ${task.title}")
             .setContentText(context.getString(R.string.task_reminder_message))
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -156,7 +156,10 @@ internal object NotificationHelper {
                     "Bạn đang giữ chuỗi $currentStreak ngày liên tiếp! Hãy hoàn thành ít nhất một task hôm nay để duy trì thành tích nhé."
                 )
             )
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()

@@ -167,6 +167,7 @@ class AddEditTaskActivity : AppCompatActivity() {
                 }
                 is AddEditTaskState.Saved -> {
                     isSaving = false
+                    com.team.taskmanagementapp.util.TaskReminderRecovery.syncNow(applicationContext)
                     Toast.makeText(this, "Task saved successfully.", Toast.LENGTH_SHORT).show()
                     setResult(RESULT_OK)
                     finish()

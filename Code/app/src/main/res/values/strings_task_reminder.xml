@@ -2,4 +2,5 @@
 <resources>
     <string name="task_reminder_channel">Task reminders</string>
     <string name="task_reminder_message">A task is due soon.</string>
+    <string name="task_due_message">Task has reached its deadline!</string>
 </resources>

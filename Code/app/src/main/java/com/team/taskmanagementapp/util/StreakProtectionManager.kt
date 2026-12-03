@@ -92,8 +92,17 @@ object StreakProtectionManager {
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
                 try {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-                    Log.d(TAG, "Scheduled exact streak reminder at ${calendar.time}")
+                    val showIntent = PendingIntent.getActivity(
+                        context,
+                        STREAK_ALARM_REQUEST_CODE,
+                        Intent(context, com.team.taskmanagementapp.MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    alarmManager.setAlarmClock(
+                        AlarmManager.AlarmClockInfo(triggerAt, showIntent),
+                        pendingIntent
+                    )
+                    Log.d(TAG, "Scheduled alarm-clock streak reminder at ${calendar.time}")
                     return
                 } catch (_: SecurityException) {}
             }

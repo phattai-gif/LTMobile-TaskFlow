@@ -55,7 +55,7 @@ internal object AlarmScheduler {
                     manager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, showIntent), alarm)
                     return true
                 } catch (_: SecurityException) {
-                    // Fall through if exact alarm permission was revoked.
+                    // The permission may have been revoked after it was checked.
                 }
             }
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, alarm)
@@ -69,6 +69,10 @@ internal object AlarmScheduler {
     fun cancel(context: Context, taskId: Int) {
         cancelAlarm(context, taskId, ACTION_REMINDER)
         cancelAlarm(context, taskId + DUE_REQUEST_OFFSET, ACTION_TASK_DUE)
+    }
+
+    fun cancelReminder(context: Context, taskId: Int) {
+        cancelAlarm(context, taskId, ACTION_REMINDER)
     }
 
     fun cancelDue(context: Context, taskId: Int) {

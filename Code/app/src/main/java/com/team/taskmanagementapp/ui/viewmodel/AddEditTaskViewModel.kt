@@ -9,6 +9,7 @@ import com.team.taskmanagementapp.data.model.enums.Priority
 import com.team.taskmanagementapp.data.model.enums.RecurrenceType
 import com.team.taskmanagementapp.data.model.enums.TaskStatus
 import com.team.taskmanagementapp.data.repository.TaskRepository
+import com.team.taskmanagementapp.util.DateTimeUtils
 import kotlinx.coroutines.launch
 
 sealed class AddEditTaskState {
@@ -74,6 +75,12 @@ class AddEditTaskViewModel(
                     val wasCompleted =
                         existingTask.isCompleted ||
                                 existingTask.status == TaskStatus.COMPLETED
+                    val combinedDue = DateTimeUtils.getCombinedDueTimestamp(dueDate, dueTime)
+                    val resolvedStatus = when {
+                        isCompleted -> TaskStatus.COMPLETED
+                        status == TaskStatus.OVERDUE && (combinedDue <= 0L || combinedDue > now) -> TaskStatus.TODO
+                        else -> status
+                    }
 
                     val updatedTask = existingTask.copy(
                         title = trimmedTitle,
@@ -81,7 +88,7 @@ class AddEditTaskViewModel(
                         dueDate = dueDate,
                         dueTime = dueTime,
                         priority = priority,
-                        status = status,
+                        status = resolvedStatus,
                         isCompleted = isCompleted,
                         isRecurring = recurrenceType != RecurrenceType.NONE,
                         recurrenceType = recurrenceType,

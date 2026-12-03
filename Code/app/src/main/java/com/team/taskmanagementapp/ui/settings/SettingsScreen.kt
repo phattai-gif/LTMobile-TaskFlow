@@ -72,6 +72,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.team.taskmanagementapp.ui.pin.PinScreenMode
 import com.team.taskmanagementapp.ui.pin.SetPinScreen
 import com.team.taskmanagementapp.ui.theme.TaskFlowPrimary
+import com.team.taskmanagementapp.util.NotificationHelper
 import com.team.taskmanagementapp.util.PinManager
 import java.util.Locale
 
@@ -105,7 +106,9 @@ fun SettingsScreen(
     // Security & Preferences states
     var pinLockEnabled by remember { mutableStateOf(pinManager.isPinLockEnabled()) }
     var biometricEnabled by remember { mutableStateOf(pinManager.isBiometricEnabled()) }
-    var taskRemindersEnabled by rememberSaveable { mutableStateOf(true) }
+    var taskRemindersEnabled by remember {
+        mutableStateOf(NotificationHelper.isTaskRemindersEnabled(context))
+    }
 
     // Dialog & PIN Screen states
     var activePinMode by remember { mutableStateOf<PinScreenMode?>(null) }
@@ -483,7 +486,10 @@ fun SettingsScreen(
                         title = "Task Reminders",
                         subtitle = "Get notified when tasks are due",
                         checked = taskRemindersEnabled,
-                        onCheckedChange = { taskRemindersEnabled = it }
+                        onCheckedChange = { enabled ->
+                            taskRemindersEnabled = enabled
+                            NotificationHelper.setTaskRemindersEnabled(context, enabled)
+                        }
                     )
                     HorizontalDivider(color = Color(0xFFF1F5F9), thickness = 1.dp)
                     SettingsClickableRow(

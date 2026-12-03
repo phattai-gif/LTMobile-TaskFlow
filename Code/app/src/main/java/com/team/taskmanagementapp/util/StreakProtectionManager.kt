@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import com.team.taskmanagementapp.MainActivity
 import com.team.taskmanagementapp.data.local.db.AppDatabase
 import com.team.taskmanagementapp.receiver.AlarmReceiver
 import java.util.Calendar
@@ -95,7 +96,7 @@ object StreakProtectionManager {
                     val showIntent = PendingIntent.getActivity(
                         context,
                         STREAK_ALARM_REQUEST_CODE,
-                        Intent(context, com.team.taskmanagementapp.MainActivity::class.java),
+                        Intent(context, MainActivity::class.java),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                     alarmManager.setAlarmClock(

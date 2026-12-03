@@ -204,12 +204,27 @@ fun CreateTaskScreen(
                 )
                 repository.insert(newTask)
                 val reminderAt = TaskReminderTiming.reminderAt(newTask)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    reminderAt != null && reminderAt > System.currentTimeMillis() &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                        PackageManager.PERMISSION_GRANTED
-                ) {
-                    requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                if (reminderAt != null && reminderAt > System.currentTimeMillis()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                            PackageManager.PERMISSION_GRANTED
+                    ) {
+                        requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
+                        if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
+                            try {
+                                val intent = android.content.Intent(
+                                    android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    android.net.Uri.parse("package:${context.packageName}")
+                                ).apply {
+                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        }
+                    }
                 }
                 onBack()
             } catch (e: Exception) {

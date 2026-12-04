@@ -1,0 +1,481 @@
+\chapter{Phân tích và Thiết kế Hệ thống}
+
+\section{Phân tích yêu cầu hệ thống}
+
+\subsection{Xác định tác nhân và phân quyền sử dụng}
+Hệ thống \textbf{TaskFlow} hướng tới trải nghiệm linh hoạt: người dùng có thể sử dụng ngay lập tức ở chế độ ngoại tuyến mà không bị ép buộc tạo tài khoản, hoặc đăng nhập để mở khóa hệ sinh thái đám mây và Trợ lý AI. Ba nhóm vai trò sử dụng được định nghĩa rõ trong Bảng \ref{tab:user_roles}.
+
+\begin{table}[htbp]
+\centering
+\caption{Phân tích đối tượng sử dụng và phạm vi quyền hạn trong TaskFlow}
+\label{tab:user_roles}
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{tabularx}{\textwidth}{|L{3.5cm}|L{4.0cm}|Y|}
+\hline
+\textbf{Nhóm người dùng} & \textbf{Đặc điểm nhận diện} & \textbf{Phạm vi chức năng được phép truy cập} \\
+\hline
+\textbf{Người dùng cục bộ} \newline (\textit{Guest / Offline User}) & Sử dụng trực tiếp trên thiết bị, chưa đăng nhập Firebase. & Toàn quyền thêm, sửa, xóa, hoàn thành công việc; lọc ưu tiên; xem Lịch biểu; chạy đồng hồ Pomodoro; tính chuỗi Streak \& mở khóa 21 Huy hiệu; khóa PIN/vân tay; dùng App Widget và sao lưu/phục hồi tệp JSON. \\
+\hline
+\textbf{Thành viên xác thực} \newline (\textit{Authenticated User}) & Đã đăng nhập qua Email/Mật khẩu hoặc Google Sign-In. & Kế thừa toàn bộ quyền của người dùng cục bộ; cá nhân hóa lời chào và hồ sơ tài khoản trên Dashboard/Settings; sử dụng Trợ lý AI Gemini để trò chuyện và lập lịch công việc tự động. \\
+\hline
+\textbf{Người quản lý tiến độ} \newline (\textit{Power / Lead User}) & Người dùng quản trị khối lượng công việc lớn, dài hạn. & Thiết lập quy tắc công việc lặp lại định kỳ (\textit{Daily, Weekly, Monthly, Yearly}); phân tích biểu đồ thống kê hiệu suất và thời lượng tập trung Pomodoro theo từng giai đoạn. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Yêu cầu chức năng (Functional Requirements)}
+Dựa trên khảo sát nhu cầu thực tế và phạm vi đề tài, hệ thống đáp ứng 08 nhóm yêu cầu chức năng cốt lõi:
+\begin{enumerate}
+    \item \textbf{Quản lý xác thực \& bảo mật truy cập:} Đăng ký, đăng nhập Email/Password, đăng nhập Google một chạm, đăng xuất; thiết lập, đổi và xác thực mã PIN 4 chữ số băm SHA-256 kết hợp mở khóa vân tay sinh trắc học.
+    \item \textbf{Quản lý trọn vẹn vòng đời công việc:} Tạo mới, xem chi tiết, chỉnh sửa, đánh dấu hoàn thành/mở lại và xóa công việc; phân loại theo 4 mức ưu tiên (\texttt{LOW}, \texttt{MEDIUM}, \texttt{HIGH}, \texttt{URGENT}) và 4 trạng thái (\texttt{TODO}, \texttt{IN\_PROGRESS}, \texttt{COMPLETED}, \texttt{OVERDUE}).
+    \item \textbf{Quản lý công việc lặp lại định kỳ:} Tự động tính ngày đến hạn kế tiếp khi hoàn thành công việc lặp (\texttt{DAILY}, \texttt{WEEKLY}, \texttt{MONTHLY}, \texttt{YEARLY}) có kiểm tra giới hạn ngày kết thúc hoặc số lần lặp tối đa; tự thu hồi bản ghi tương lai khi người dùng mở lại công việc.
+    \item \textbf{Lịch biểu trực quan:} Hiển thị lưới lịch tháng có dấu chấm màu chỉ báo ngày có việc, cho phép chuyển tháng và xem dòng thời gian (\textit{timeline}) công việc trong ngày được chọn.
+    \item \textbf{Trợ lý thông minh AI Assistant:} Nhận yêu cầu ngôn ngữ tự nhiên tiếng Việt/tiếng Anh (kể cả nhập giọng nói), nạp ngữ cảnh các công việc hiện hành của người dùng, sinh phản hồi tự nhiên kèm khối hành động JSON để tạo mới (đơn lẻ hoặc hàng loạt cả tháng), hoàn thành hoặc xóa task trực tiếp trong CSDL.
+    \item \textbf{Đồng hồ tập trung Pomodoro:} Chạy đếm ngược độc lập dưới nền theo chu kỳ Tập trung --- Nghỉ ngắn --- Nghỉ dài, tùy chỉnh thời lượng, phát âm báo/rung khi hết phiên và cộng dồn số phút tập trung vào từng công việc.
+    \item \textbf{Nhắc việc, Thống kê \& Trò chơi hóa:} Đặt báo thức nhắc trước hạn (5, 10, 15, 30, 60 phút) và cảnh báo đúng thời điểm đến hạn; tự động cập nhật bộ đếm quá hạn trên màn hình chính; tính chuỗi Streak hằng ngày, nhắc bảo vệ Streak buổi tối và mở khóa 21 huy hiệu cột mốc.
+    \item \textbf{Tiện ích màn hình chính \& Quản trị dữ liệu:} Hiển thị danh sách việc hôm nay trên Home Screen Widget (hỗ trợ đánh dấu hoàn thành ngay ngoài màn hình chính); xuất toàn bộ dữ liệu ra tệp JSON và khôi phục an toàn (chế độ Gộp hoặc Ghi đè).
+\end{enumerate}
+
+\subsection{Yêu cầu phi chức năng (Non-Functional Requirements)}
+\begin{itemize}
+    \item \textbf{Hiệu năng \& Độ phản hồi:} Thao tác đọc/ghi công việc cục bộ phản hồi dưới 50ms; đồng hồ Pomodoro không bị lệch thời gian (\textit{zero-drift}) ngay cả khi CPU chuyển sang trạng thái nghỉ.
+    \item \textbf{Độ tin cậy của thông báo:} Báo thức nhắc việc, hết hạn và bảo vệ Streak phải hoạt động ổn định trên cả máy ảo lẫn thiết bị thực tế chạy giao diện tùy biến (ColorOS, OneUI, HyperOS) và tự động phục hồi sau khi khởi động lại thiết bị hoặc đổi múi giờ.
+    \item \textbf{Tính toàn vẹn dữ liệu:} Quan hệ khóa ngoại giữa phiên Pomodoro và công việc đảm bảo xóa dây chuyền (\texttt{ON DELETE CASCADE}); tệp sao lưu JSON bên ngoài phải vượt qua đủ 5 bước kiểm tra hợp lệ trước khi ghi vào CSDL.
+    \item \textbf{Khả năng tương thích giao diện:} Hiển thị chuẩn Edge-to-Edge, tự động đệm khoảng trống thanh điều hướng hệ thống (\texttt{navigationBarsPadding}), chống tràn chữ và cắt nhãn trên nhiều kích thước màn hình vật lý.
+\end{itemize}
+
+\section{Thiết kế Use Case hệ thống}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    uc/.style={ellipse, draw={rgb,255:red,37;green,99;blue,235}, thick, fill={rgb,255:red,239;green,246;blue,255}, text width=3.5cm, minimum height=0.9cm, align=center, font=\scriptsize\bfseries, text=black, inner sep=2pt},
+    subuc/.style={ellipse, draw={rgb,255:red,13;green,148;blue,136}, semithick, fill={rgb,255:red,240;green,253;blue,250}, text width=2.9cm, minimum height=0.8cm, align=center, font=\scriptsize, text=black, inner sep=2pt},
+    sys/.style={rectangle, rounded corners=8pt, draw={rgb,255:red,30;green,58;blue,138}, very thick, fill=white},
+    assoc/.style={semithick, color={rgb,255:red,51;green,65;blue,85}},
+    dep/.style={-{Stealth[length=2.2mm]}, dashed, semithick, color={rgb,255:red,180;green,83;blue,9}}
+]
+    % System Boundary (rộng 14.0cm, cao 15.6cm, mọi ellipse nằm gọn bên trong)
+    \draw[sys] (-6.8, -7.8) rectangle (7.2, 7.8);
+    \node[font=\normalsize\bfseries, text=black] at (0.2, 7.3) {HỆ THỐNG ỨNG DỤNG QUẢN LÝ CÔNG VIỆC TASKFLOW};
+
+    % Stick-figure Actor Left: Người dùng (User)
+    \draw[thick, color={rgb,255:red,30;green,58;blue,138}] (-9.0, 1.1) circle (0.32);
+    \draw[thick, color={rgb,255:red,30;green,58;blue,138}] (-9.0, 0.78) -- (-9.0, -0.15);
+    \draw[thick, color={rgb,255:red,30;green,58;blue,138}] (-9.5, 0.42) -- (-8.5, 0.42);
+    \draw[thick, color={rgb,255:red,30;green,58;blue,138}] (-9.0, -0.15) -- (-9.4, -0.82);
+    \draw[thick, color={rgb,255:red,30;green,58;blue,138}] (-9.0, -0.15) -- (-8.6, -0.82);
+    \node[font=\footnotesize\bfseries, align=center, text=black] at (-9.0, -1.35) {Người dùng\\(User)};
+    \coordinate (user_conn) at (-8.35, 0.15);
+
+    % Stick-figure Actor Right Top: Firebase & Gemini AI
+    \draw[thick, color={rgb,255:red,180;green,83;blue,9}] (9.3, 4.6) circle (0.3);
+    \draw[thick, color={rgb,255:red,180;green,83;blue,9}] (9.3, 4.3) -- (9.3, 3.45);
+    \draw[thick, color={rgb,255:red,180;green,83;blue,9}] (8.85, 3.95) -- (9.75, 3.95);
+    \draw[thick, color={rgb,255:red,180;green,83;blue,9}] (9.3, 3.45) -- (8.95, 2.8);
+    \draw[thick, color={rgb,255:red,180;green,83;blue,9}] (9.3, 3.45) -- (9.65, 2.8);
+    \node[font=\footnotesize\bfseries, align=center, text=black] at (9.3, 2.25) {Firebase Auth \&\\Gemini AI};
+    \coordinate (fb_conn) at (8.7, 3.8);
+
+    % Stick-figure Actor Right Bottom: Android OS
+    \draw[thick, color={rgb,255:red,13;green,148;blue,136}] (9.3, -2.0) circle (0.3);
+    \draw[thick, color={rgb,255:red,13;green,148;blue,136}] (9.3, -2.3) -- (9.3, -3.15);
+    \draw[thick, color={rgb,255:red,13;green,148;blue,136}] (8.85, -2.65) -- (9.75, -2.65);
+    \draw[thick, color={rgb,255:red,13;green,148;blue,136}] (9.3, -3.15) -- (8.95, -3.8);
+    \draw[thick, color={rgb,255:red,13;green,148;blue,136}] (9.3, -3.15) -- (9.65, -3.8);
+    \node[font=\footnotesize\bfseries, align=center, text=black] at (9.3, -4.35) {Android OS\\(Alarm / FGS / Widget)};
+    \coordinate (os_conn) at (8.7, -2.8);
+
+    % Main Use Cases (Left Column inside boundary: x = -3.7, width ~ 5.0cm -> edges [-6.2, -1.2])
+    \node[uc] (uc1) at (-3.7, 6.2) {Đăng nhập \&\\Đăng ký tài khoản};
+    \node[uc] (uc2) at (-3.7, 4.8) {Thiết lập Khóa PIN\\\& Sinh trắc học};
+    \node[uc] (uc3) at (-3.7, 3.4) {Quản lý Công việc\\(CRUD \& Lọc)};
+    \node[uc] (uc4) at (-3.7, 2.0) {Giao tiếp Trợ lý AI\\lập lịch trình};
+    \node[uc] (uc5) at (-3.7, 0.6) {Chạy đồng hồ\\Tập trung Pomodoro};
+    \node[uc] (uc6) at (-3.7, -0.8) {Xem Lịch biểu tháng\\\& Dòng thời gian};
+    \node[uc] (uc7) at (-3.7, -2.2) {Xem Thống kê,\\Streak \& 21 Huy hiệu};
+    \node[uc] (uc8) at (-3.7, -3.6) {Nhận nhắc việc \&\\Cảnh báo quá hạn};
+    \node[uc] (uc9) at (-3.7, -5.0) {Tương tác Home\\Screen App Widget};
+    \node[uc] (uc10) at (-3.7, -6.4) {Sao lưu \& Khôi phục\\tệp dữ liệu JSON};
+
+    % Detailed Sub Use Cases (Right Column inside boundary: x = 4.3, width ~ 4.2cm -> edges [2.2, 6.4])
+    \node[subuc] (s1) at (4.3, 6.2) {Google Sign-In\\OAuth 2.0};
+    \node[subuc] (s2) at (4.3, 4.8) {Mở khóa Vân tay\\(BiometricPrompt)};
+    \node[subuc] (s3) at (4.3, 3.4) {Sinh công việc\\lặp định kỳ};
+    \node[subuc] (s4) at (4.3, 2.0) {Thực thi khối JSON\\hàng loạt};
+    \node[subuc] (s5) at (4.3, 0.6) {Ghi nhận phiên\\vào Task};
+    \node[subuc] (s6) at (4.3, -2.2) {Nhắc bảo vệ\\Streak buổi tối};
+    \node[subuc] (s7) at (4.3, -3.6) {Phục hồi lịch\\sau Reboot};
+    \node[subuc] (s8) at (4.3, -5.0) {Hoàn thành nhanh\\trên Widget};
+    \node[subuc] (s9) at (4.3, -6.4) {Kiểm định JSON\\5 bước an toàn};
+
+    % Clean bus-style routing for User -> Main Use Cases (zero overlap with ellipses!)
+    \draw[assoc] (user_conn) -- (-7.3, 0.15);
+    \draw[assoc] (-7.3, -6.4) -- (-7.3, 6.2);
+    \foreach \u in {uc1,uc2,uc3,uc4,uc5,uc6,uc7,uc8,uc9,uc10} {
+        \draw[assoc] (-7.3, 0 |- \u.west) -- (\u.west);
+    }
+
+    % Include / Extend arrows across wide 3.4cm clear gap
+    \draw[dep] (uc1.east) -- node[above, font=\tiny\itshape, text=black] {<<extend>>} (s1.west);
+    \draw[dep] (uc2.east) -- node[above, font=\tiny\itshape, text=black] {<<extend>>} (s2.west);
+    \draw[dep] (uc3.east) -- node[above, font=\tiny\itshape, text=black] {<<extend>>} (s3.west);
+    \draw[dep] (uc4.east) -- node[above, font=\tiny\itshape, text=black] {<<include>>} (s4.west);
+    \draw[dep] (uc5.east) -- node[above, font=\tiny\itshape, text=black] {<<include>>} (s5.west);
+    \draw[dep] (uc7.east) -- node[above, font=\tiny\itshape, text=black] {<<extend>>} (s6.west);
+    \draw[dep] (uc8.east) -- node[above, font=\tiny\itshape, text=black] {<<include>>} (s7.west);
+    \draw[dep] (uc9.east) -- node[above, font=\tiny\itshape, text=black] {<<extend>>} (s8.west);
+    \draw[dep] (uc10.east) -- node[above, font=\tiny\itshape, text=black] {<<include>>} (s9.west);
+
+    % Clean bus-style routing for External Actors
+    \draw[assoc] (s1.east) -- (7.6, 6.2) -- (fb_conn);
+    \draw[assoc] (s4.east) -- (7.6, 2.0) -- (fb_conn);
+
+    \draw[assoc] (s5.east) -- (7.6, 0.6) -- (os_conn);
+    \draw[assoc] (s7.east) -- (7.6, -3.6) -- (os_conn);
+    \draw[assoc] (s8.east) -- (7.6, -5.0) -- (os_conn);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ Use Case tổng quát chi tiết của hệ thống TaskFlow}
+\label{fig:usecase_general}
+\end{figure}
+
+Sơ đồ Use Case tổng quát tại Hình \ref{fig:usecase_general} mô tả sự tương tác giữa người dùng và các hệ thống phụ trợ bên ngoài. Dưới đây là đặc tả chi tiết cho hai Use Case phức tạp và tiêu biểu nhất của hệ thống (Bảng \ref{tab:uc_ai} và Bảng \ref{tab:uc_pomodoro}).
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả Use Case UC-03: Lập lịch và thao tác công việc qua Trợ lý AI}
+\label{tab:uc_ai}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabularx}{\textwidth}{|L{3.3cm}|Y|}
+\hline
+\textbf{Mã \& Tên Use Case} & \textbf{UC-03: Giao tiếp Trợ lý AI tạo và quản lý lịch trình công việc} \\
+\hline
+\textbf{Tác nhân chính} & Người dùng; Hệ thống phụ trợ: Firebase AI Logic (Mô hình Google Gemini). \\
+\hline
+\textbf{Điều kiện tiên quyết} & Thiết bị có kết nối mạng Internet; người dùng mở hộp thoại \texttt{AiAssistantBottomSheet}. \\
+\hline
+\textbf{Luồng sự kiện chính} &
+1. Người dùng nhập câu lệnh tự nhiên hoặc dùng micro nhập giọng nói (ví dụ: \textit{``Tạo task ngẫu nhiên cho từng ngày từ hôm nay đến hết tháng 12''}). \newline
+2. \texttt{FirebaseAiService} thu thập ngày giờ hiện tại cùng tối đa 15 công việc đang hoạt động từ \texttt{TaskDao} để đóng gói ngữ cảnh (\textit{System Instruction + Context}). \newline
+3. Yêu cầu được gửi tới mô hình chính \texttt{gemini-4-hydrogen}. \newline
+4. Mô hình trả về lời nhắn hội thoại kèm khối mã \texttt{```action ... ```} chứa đối tượng hoặc mảng JSON các công việc. \newline
+5. \texttt{AiActionExecutor} tách khối JSON bằng biểu thức chính quy, thực thi \texttt{CREATE\_TASK} / \texttt{COMPLETE\_TASK} / \texttt{DELETE\_TASK} trực tiếp vào Room DB, lập lịch báo thức và gọi \texttt{WidgetUpdater}. \newline
+6. Giao diện hiển thị lời phản hồi sạch cùng danh sách thẻ công việc vừa lưu để người dùng kiểm tra ngay. \\
+\hline
+\textbf{Luồng ngoại lệ} &
+3a. Nếu mô hình chính quá tải hoặc gặp sự cố kết nối, hệ thống tự động chuyển tiếp (\textit{fallback}) tuần tự sang \texttt{gemini-3.8-flash} rồi đến \texttt{gemini-3.5-flash-lite}. \newline
+3b. Nếu mất mạng hoàn toàn, \texttt{AiChatHistoryManager} bắt ngoại lệ và hiển thị thông báo hướng dẫn người dùng thử lại mà không làm văng ứng dụng. \\
+\hline
+\textbf{Hậu điều kiện} & Các công việc mới xuất hiện đồng bộ trên Home, Lịch biểu Calendar và Home Screen Widget; lịch sử trò chuyện được lưu bền vững. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Đặc tả Use Case UC-04: Thực hiện phiên làm việc tập trung Pomodoro}
+\label{tab:uc_pomodoro}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabularx}{\textwidth}{|L{3.3cm}|Y|}
+\hline
+\textbf{Mã \& Tên Use Case} & \textbf{UC-04: Đo lường thời gian tập trung với Đồng hồ Pomodoro} \\
+\hline
+\textbf{Tác nhân chính} & Người dùng; Hệ thống phụ trợ: Android Foreground Service \& NotificationManager. \\
+\hline
+\textbf{Điều kiện tiên quyết} & Người dùng mở màn hình Pomodoro và chọn một công việc mục tiêu (hoặc chạy phiên tự do). \\
+\hline
+\textbf{Luồng sự kiện chính} &
+1. Người dùng tùy chỉnh cấu hình thời lượng (nếu muốn) và nhấn \textbf{Start}. \newline
+2. Ứng dụng khởi chạy \texttt{PomodoroService} ở chế độ tiền cảnh (\texttt{startForeground}) kèm thông báo thanh trạng thái hiển thị thời gian còn lại và các nút điều khiển. \newline
+3. \texttt{PomodoroTimerEngine} chốt mốc kết thúc dựa trên \texttt{SystemClock.elapsedRealtime()} và đặt báo thức dự phòng đánh thức thiết bị khi màn hình tắt. \newline
+4. Khi đồng hồ về \texttt{00:00}, \texttt{PomodoroCompletionTracker} kiểm tra định danh phiên hoàn tất (\texttt{completionId}) để phát âm báo, rung đúng một lần duy nhất. \newline
+5. Nếu phiên hoàn tất là \texttt{FOCUS}, \texttt{PomodoroDao} ghi bản ghi vào bảng \texttt{pomodoro\_sessions} và cộng dồn \texttt{completedPomodoros}, \texttt{totalFocusTimeMinutes} vào bảng \texttt{tasks} trong một giao dịch nguyên tử (\texttt{@Transaction}). \\
+\hline
+\textbf{Luồng thay thế} &
+3a. Người dùng nhấn \textbf{Pause / Resume} trên màn hình hoặc ngay trên thanh thông báo: Engine đóng băng thời gian còn lại và tính lại mốc kết thúc mới khi tiếp tục. \newline
+3b. Người dùng nhấn \textbf{Skip}: Chuyển sang pha kế tiếp (\texttt{SHORT\_BREAK} / \texttt{LONG\_BREAK}), đánh dấu \texttt{isCompleted = false} và không cộng khống số phút tập trung. \\
+\hline
+\textbf{Hậu điều kiện} & Thống kê số giờ tập trung hôm nay, theo tuần/tháng và bảng xếp hạng công việc trong màn hình \texttt{Statistics} được cập nhật tức thì. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\section{Thiết kế kiến trúc tổng thể đa tầng}
+Kiến trúc phần mềm của TaskFlow được tổ chức thành 04 tầng phân tách rõ ràng trách nhiệm như thể hiện trong Hình \ref{fig:system_architecture}. Thiết kế \textit{Single-Activity} lấy \texttt{MainActivity} làm khung chứa trung tâm cho toàn bộ các màn hình Jetpack Compose (Home, Calendar, Stats, Streak, Badges, Settings, Pomodoro, Data Management), đồng thời phối hợp mượt mà với các thành phần hệ thống cấp ứng dụng gồm \texttt{PomodoroService}, \texttt{AlarmReceiver}, \texttt{BootReceiver}, \texttt{TimeChangeReceiver} và \texttt{TaskWidgetProvider}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    layer/.style={rectangle, rounded corners=5pt, draw={rgb,255:red,30;green,64;blue,175}, thick, fill={rgb,255:red,239;green,246;blue,255}, minimum width=14.6cm, minimum height=1.95cm},
+    mod/.style={rectangle, rounded corners=3pt, draw={rgb,255:red,59;green,130;blue,246}, semithick, fill=white, minimum height=1.05cm, align=center, font=\scriptsize\bfseries, text=black},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, color={rgb,255:red,30;green,64;blue,175}}
+]
+    % Layer 1
+    \node[layer] (l1) at (0, 5.7) {};
+    \node[anchor=north west, font=\footnotesize\bfseries, text=black] at ($(l1.north west)+(0.25,-0.08)$) {1. Tầng Giao diện \& Tiện ích (UI \& Presentation Layer)};
+    \node[mod, text width=3.1cm] at (-5.25, 5.42) {MainActivity \&\\Compose Screens};
+    \node[mod, text width=3.1cm] at (-1.75, 5.42) {AiAssistant\\BottomSheet};
+    \node[mod, text width=3.1cm] at (1.75, 5.42) {SetPinScreen \&\\Biometric Prompt};
+    \node[mod, text width=3.1cm] at (5.25, 5.42) {TaskWidgetProvider\\(Home AppWidget)};
+
+    % Layer 2
+    \node[layer] (l2) at (0, 3.3) {};
+    \node[anchor=north west, font=\footnotesize\bfseries, text=black] at ($(l2.north west)+(0.25,-0.08)$) {2. Tầng Quản lý Trạng thái (ViewModel \& StateFlow Layer)};
+    \node[mod, text width=3.1cm] at (-5.25, 3.02) {HomeViewModel\\CalendarViewModel};
+    \node[mod, text width=3.1cm] at (-1.75, 3.02) {AddEdit / Detail\\ViewModel};
+    \node[mod, text width=3.1cm] at (1.75, 3.02) {PomodoroViewModel\\StatsViewModel};
+    \node[mod, text width=3.1cm] at (5.25, 3.02) {StreakViewModel\\BadgesViewModel};
+
+    % Layer 3
+    \node[layer] (l3) at (0, 0.9) {};
+    \node[anchor=north west, font=\footnotesize\bfseries, text=black] at ($(l3.north west)+(0.25,-0.08)$) {3. Tầng Nghiệp vụ \& Dịch vụ Hệ thống (Domain, Services \& Receivers Layer)};
+    \node[mod, text width=3.1cm] at (-5.25, 0.62) {TaskRepository \&\\RecurrenceHelper};
+    \node[mod, text width=3.1cm] at (-1.75, 0.62) {FirebaseAiService \&\\AiActionExecutor};
+    \node[mod, text width=3.1cm] at (1.75, 0.62) {PomodoroService \&\\TimerEngine};
+    \node[mod, text width=3.1cm] at (5.25, 0.62) {AlarmScheduler \&\\BackupValidator};
+
+    % Layer 4 (all 3 boxes share exact same height and equal spacing)
+    \node[layer] (l4) at (0, -1.5) {};
+    \node[anchor=north west, font=\footnotesize\bfseries, text=black] at ($(l4.north west)+(0.25,-0.08)$) {4. Tầng Nguồn Dữ liệu Cục bộ \& Đám mây (Persistence \& Cloud BaaS Layer)};
+    \node[mod, text width=4.3cm, minimum height=1.12cm] at (-4.65, -1.78) {Room SQLite (\texttt{AppDatabase v4})\\\normalfont\scriptsize \texttt{tasks}, \texttt{pomodoro\_sessions}};
+    \node[mod, text width=4.3cm, minimum height=1.12cm] at (0.0, -1.78) {SharedPreferences\\\normalfont\scriptsize PIN Hash, Streak, Prefs};
+    \node[mod, text width=4.3cm, minimum height=1.12cm] at (4.65, -1.78) {Firebase Cloud Platform\\\normalfont\scriptsize Auth, Gemini AI, Analytics};
+
+    \draw[arr] (l1.south) -- (l2.north);
+    \draw[arr] (l2.south) -- (l3.north);
+    \draw[arr] (l3.south) -- (l4.north);
+\end{tikzpicture}%
+}
+\caption{Kiến trúc phân tầng 4 lớp tổng thể của ứng dụng TaskFlow}
+\label{fig:system_architecture}
+\end{figure}
+
+\section{Thiết kế cơ sở dữ liệu cục bộ (Room SQLite v4)}
+
+\subsection{Sơ đồ thực thể kết hợp (ERD) và Ràng buộc toàn vẹn}
+Cơ sở dữ liệu cục bộ \texttt{task\_management\_db} (định nghĩa tại lớp \texttt{AppDatabase} phiên bản \texttt{4}) bao gồm hai thực thể cốt lõi có mối quan hệ một -- nhiều (\texttt{1:N}): một công việc trong bảng \texttt{tasks} có thể gắn với không hoặc nhiều phiên làm việc tập trung trong bảng \texttt{pomodoro\_sessions} thông qua khóa ngoại \texttt{taskId} với chính sách \texttt{ON DELETE CASCADE} (khi xóa một công việc, toàn bộ lịch sử phiên Pomodoro phụ thuộc sẽ tự động được dọn sạch, không để lại dữ liệu mồ côi). Các kiểu liệt kê (\texttt{Priority}, \texttt{TaskStatus}, \texttt{RecurrenceType}, \texttt{SessionType}) được chuyển đổi hai chiều sang chuỗi văn bản nhờ lớp \texttt{Converters}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    entity/.style={rectangle, draw={rgb,255:red,30;green,64;blue,175}, thick, fill=white, inner sep=0pt, font=\scriptsize, text=black},
+    rel/.style={thick, color={rgb,255:red,30;green,64;blue,175}}
+]
+    \node[entity] (tasks) at (-4.6, 0) {
+        \begin{tabular}{l l}
+            \multicolumn{2}{c}{\cellcolor{blue!12}\textbf{tasks}} \\
+            \hline
+            \textbf{PK} \texttt{id} & \texttt{INTEGER} \\
+            \texttt{title} & \texttt{TEXT NOT NULL} \\
+            \texttt{description} & \texttt{TEXT NOT NULL} \\
+            \texttt{dueDate, dueTime} & \texttt{INTEGER} \\
+            \texttt{priority} & \texttt{TEXT (Priority)} \\
+            \texttt{status} & \texttt{TEXT (TaskStatus)} \\
+            \texttt{isComplete} & \texttt{INTEGER (Boolean)} \\
+            \texttt{isRecurring, isPaused} & \texttt{INTEGER (Boolean)} \\
+            \texttt{recurrenceType} & \texttt{TEXT (RecurrenceType)} \\
+            \texttt{recurrenceInterval} & \texttt{INTEGER} \\
+            \texttt{reminderMinutes} & \texttt{INTEGER} \\
+            \texttt{repeatEndDate} & \texttt{INTEGER} \\
+            \texttt{repeatLimitCount} & \texttt{INTEGER} \\
+            \texttt{currentOccurrence} & \texttt{INTEGER} \\
+            \texttt{estimatedPomodoros} & \texttt{INTEGER} \\
+            \texttt{completedPomodoros} & \texttt{INTEGER} \\
+            \texttt{totalFocusTimeMinutes} & \texttt{INTEGER} \\
+            \texttt{createdAt, updatedAt} & \texttt{INTEGER} \\
+            \texttt{completedAt} & \texttt{INTEGER NULL} \\
+        \end{tabular}
+    };
+
+    \node[entity] (pomo) at (4.8, 0) {
+        \begin{tabular}{l l}
+            \multicolumn{2}{c}{\cellcolor{teal!12}\textbf{pomodoro\_sessions}} \\
+            \hline
+            \textbf{PK} \texttt{id} & \texttt{INTEGER} \\
+            \textbf{FK} \texttt{taskId} & \texttt{INTEGER (INDEX)} \\
+            \texttt{startTime} & \texttt{INTEGER (INDEX)} \\
+            \texttt{endTime} & \texttt{INTEGER} \\
+            \texttt{durationInMinutes} & \texttt{INTEGER} \\
+            \texttt{sessionType} & \texttt{TEXT (SessionType)} \\
+            \texttt{isCompleted} & \texttt{INTEGER (Boolean)} \\
+        \end{tabular}
+    };
+
+    % Đường nối chuẩn ký hiệu chân quạ ERD (Crow's Foot: || ở đầu 1, o< ở đầu 0..N)
+    \coordinate (e1) at (tasks.east);
+    \coordinate (e2) at (pomo.west);
+    \draw[rel] (e1) -- node[above, font=\scriptsize\bfseries, text=black] {1 : N} node[below, font=\tiny, text=black, align=center] {ON DELETE\\CASCADE} (e2);
+    % Đầu 1 (Mandatory One: ||)
+    \draw[rel] ($(e1)+(0.16, 0.16)$) -- ($(e1)+(0.16, -0.16)$);
+    \draw[rel] ($(e1)+(0.28, 0.16)$) -- ($(e1)+(0.28, -0.16)$);
+    % Đầu 0..N (Zero or Many: o + chân quạ)
+    \draw[rel, fill=white] ($(e2)+(-0.36, 0)$) circle (0.09);
+    \draw[rel] ($(e2)+(-0.27, 0)$) -- ($(e2)+(0, 0.18)$);
+    \draw[rel] ($(e2)+(-0.27, 0)$) -- ($(e2)+(0, -0.18)$);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ thực thể kết hợp (ERD) của cơ sở dữ liệu cục bộ \texttt{AppDatabase}}
+\label{fig:erd_database}
+\end{figure}
+
+\subsection{Đặc tả chi tiết cấu trúc bảng và Lịch sử di trú lược đồ (Migrations)}
+Bảng \ref{tab:schema_tasks} và Bảng \ref{tab:schema_pomodoro} mô tả đầy đủ các thuộc tính vật lý của hai bảng dữ liệu trong mã nguồn thực tế. Đặc biệt, để bảo toàn dữ liệu người dùng qua từng giai đoạn phát triển tính năng, \texttt{AppDatabase} cài đặt chuỗi di trú tăng dần từ phiên bản 1 lên phiên bản 4 (\texttt{MIGRATION\_1\_2}, \texttt{MIGRATION\_2\_3}, \texttt{MIGRATION\_3\_4}) kết hợp hàm kiểm tra siêu dữ liệu \texttt{PRAGMA table\_info} (\texttt{addColumnIfMissing}) nhằm phòng tránh tuyệt đối lỗi trùng cột khi nâng cấp ứng dụng.
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{|L{4.0cm}|L{2.2cm}|L{2.0cm}|L{5.9cm}|}
+\caption{Đặc tả cấu trúc bảng dữ liệu \texttt{tasks} (21 trường thuộc tính)} \label{tab:schema_tasks} \\
+\hline
+\textbf{Tên cột SQLite} & \textbf{Kiểu dữ liệu} & \textbf{Mặc định} & \textbf{Ý nghĩa nghiệp vụ trong hệ thống} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Tên cột SQLite} & \textbf{Kiểu dữ liệu} & \textbf{Mặc định} & \textbf{Ý nghĩa nghiệp vụ trong hệ thống} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{id} (PK) & \texttt{INTEGER} & Auto-inc & Khóa chính định danh duy nhất cho mỗi công việc. \\
+\hline
+\texttt{title} & \texttt{TEXT} & Bắt buộc & Tiêu đề ngắn gọn của công việc. \\
+\hline
+\texttt{description} & \texttt{TEXT} & \texttt{""} & Ghi chú, mô tả ngữ cảnh chi tiết của công việc. \\
+\hline
+\texttt{dueDate} & \texttt{INTEGER} & Epoch ms & Mốc ngày đến hạn (chuẩn hóa về \texttt{00:00:00} đầu ngày). \\
+\hline
+\texttt{dueTime} & \texttt{INTEGER} & Epoch ms & Mốc giờ và phút đến hạn của công việc (\texttt{0} nếu không đặt giờ). \\
+\hline
+\texttt{priority} & \texttt{TEXT} & Bắt buộc & Mức ưu tiên: \texttt{LOW}, \texttt{MEDIUM}, \texttt{HIGH}, \texttt{URGENT}. \\
+\hline
+\texttt{status} & \texttt{TEXT} & \texttt{TODO} & Trạng thái: \texttt{TODO}, \texttt{IN\_PROGRESS}, \texttt{COMPLETED}, \texttt{OVERDUE}. \\
+\hline
+\texttt{isComplete} & \texttt{INTEGER} & \texttt{0} & Cờ đánh dấu hoàn thành (\texttt{0}: chưa xong, \texttt{1}: đã xong). \\
+\hline
+\texttt{isRecurring} & \texttt{INTEGER} & \texttt{0} & Cờ kích hoạt công việc lặp lại định kỳ. \\
+\hline
+\texttt{recurrenceType} & \texttt{TEXT} & \texttt{NONE} & Chu kỳ lặp: \texttt{NONE}, \texttt{DAILY}, \texttt{WEEKLY}, \texttt{MONTHLY}, \texttt{YEARLY}. \\
+\hline
+\texttt{recurrenceInterval} & \texttt{INTEGER} & \texttt{1} & Bước nhảy chu kỳ lặp (ví dụ lặp mỗi $n$ ngày/tuần). \\
+\hline
+\texttt{reminderMinutes} & \texttt{INTEGER} & \texttt{0} & Số phút báo nhắc trước thời điểm đến hạn (\texttt{0} là tắt nhắc trước). \\
+\hline
+\texttt{repeatEndDate} & \texttt{INTEGER} & \texttt{0} & Ngày kết thúc chuỗi lặp lại (\texttt{0} nếu không giới hạn ngày). \\
+\hline
+\texttt{repeatLimitCount} & \texttt{INTEGER} & \texttt{0} & Tổng số lần lặp tối đa cho phép (\texttt{0} nếu lặp vô hạn). \\
+\hline
+\texttt{currentOccurrence} & \texttt{INTEGER} & \texttt{1} & Số thứ tự lần xuất hiện hiện tại trong chuỗi công việc lặp. \\
+\hline
+\texttt{isPaused} & \texttt{INTEGER} & \texttt{0} & Cờ tạm dừng sinh công việc lặp tiếp theo và tạm ngưng báo nhắc. \\
+\hline
+\texttt{estimatedPomodoros} & \texttt{INTEGER} & \texttt{0} & Số phiên tập trung dự kiến người dùng đặt mục tiêu cho công việc. \\
+\hline
+\texttt{completedPomodoros} & \texttt{INTEGER} & \texttt{0} & Tổng số phiên \texttt{FOCUS} đã hoàn tất thực tế trên công việc này. \\
+\hline
+\texttt{totalFocusTimeMinutes} & \texttt{INTEGER} & \texttt{0} & Tổng số phút tập trung cộng dồn từ các phiên Pomodoro hoàn tất. \\
+\hline
+\texttt{createdAt}, \texttt{updatedAt} & \texttt{INTEGER} & Epoch ms & Thời điểm khởi tạo và thời điểm chỉnh sửa bản ghi gần nhất. \\
+\hline
+\texttt{completedAt} & \texttt{INTEGER} & \texttt{NULL} & Thời điểm hoàn thành thực tế (phục vụ biểu đồ thống kê \& Streak). \\
+\hline
+\end{longtable}
+}
+
+\begin{table}[htbp]
+\centering
+\caption{Đặc tả cấu trúc bảng \texttt{pomodoro\_sessions} và chỉ mục truy vấn}
+\label{tab:schema_pomodoro}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabularx}{\textwidth}{|L{3.6cm}|L{2.5cm}|L{2.4cm}|Y|}
+\hline
+\textbf{Tên cột SQLite} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Ý nghĩa nghiệp vụ trong hệ thống} \\
+\hline
+\texttt{id} & \texttt{INTEGER} & PK, Auto-inc & Mã định danh tự tăng của từng phiên bấm giờ. \\
+\hline
+\texttt{taskId} & \texttt{INTEGER} & FK, Indexed & Tham chiếu tới \texttt{tasks(id)}, đánh chỉ mục tăng tốc gom nhóm. \\
+\hline
+\texttt{startTime} & \texttt{INTEGER} & Indexed & Thời điểm bắt đầu phiên (đánh chỉ mục phục vụ lọc \texttt{BETWEEN}). \\
+\hline
+\texttt{endTime} & \texttt{INTEGER} & \texttt{NOT NULL} & Thời điểm kết thúc phiên làm việc/nghỉ. \\
+\hline
+\texttt{durationInMinutes} & \texttt{INTEGER} & \texttt{NOT NULL} & Thời lượng của phiên tính theo đơn vị phút. \\
+\hline
+\texttt{sessionType} & \texttt{TEXT} & \texttt{FOCUS} & Loại phiên: \texttt{FOCUS}, \texttt{SHORT\_BREAK} hoặc \texttt{LONG\_BREAK}. \\
+\hline
+\texttt{isCompleted} & \texttt{INTEGER} & \texttt{0} & Đánh dấu phiên chạy trọn vẹn (\texttt{1}) hay bị bỏ qua giữa chừng (\texttt{0}). \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Thiết kế luồng xử lý nghiệp vụ trọng tâm}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    lifeline/.style={rectangle, draw={rgb,255:red,30;green,64;blue,175}, thick, fill={rgb,255:red,239;green,246;blue,255}, minimum width=2.2cm, minimum height=0.7cm, align=center, font=\scriptsize\bfseries, text=black},
+    msg/.style={-{Stealth[length=2mm]}, semithick, color={rgb,255:red,30;green,64;blue,175}},
+    ret/.style={-{Stealth[length=2mm]}, dashed, semithick, color={rgb,255:red,13;green,148;blue,136}}
+]
+    \node[lifeline] (ui) at (0, 0) {AiBottomSheet};
+    \node[lifeline] (svc) at (3.5, 0) {FirebaseAiService};
+    \node[lifeline] (gem) at (7.0, 0) {Gemini Models};
+    \node[lifeline] (exe) at (10.5, 0) {AiActionExecutor};
+    \node[lifeline] (db) at (13.6, 0) {Room \& Alarm};
+
+    \foreach \p in {ui,svc,gem,exe,db} {
+        \draw[dashed, color=tfGray] (\p.south) -- ++(0, -5.6);
+    }
+
+    \draw[msg] (0, -0.8) -- node[above, font=\tiny] {1. \texttt{sendPrompt(text)}} (3.5, -0.8);
+    \draw[msg] (3.5, -1.5) -- node[above, font=\tiny] {2. \texttt{getActiveTasksSync()}} (13.6, -1.5);
+    \draw[ret] (13.6, -2.0) -- node[above, font=\tiny] {Ngữ cảnh 15 task hiện hành} (3.5, -2.0);
+    \draw[msg] (3.5, -2.7) -- node[above, font=\tiny] {3. \texttt{generateContent(fullPrompt)}} (7.0, -2.7);
+    \draw[ret] (7.0, -3.3) -- node[above, font=\tiny] {4. Văn bản + Khối \texttt{```action JSON```}} (3.5, -3.3);
+    \draw[msg] (3.5, -4.0) -- node[above, font=\tiny] {5. \texttt{parseAndExecute(rawOutput)}} (10.5, -4.0);
+    \draw[msg] (10.5, -4.6) -- node[above, font=\tiny] {6. Insert/Update DB + Alarm + Widget} (13.6, -4.6);
+    \draw[ret] (10.5, -5.2) -- node[above, font=\tiny] {7. \texttt{AiParsedActionResult(cleanText, tasks)}} (0, -5.2);
+\end{tikzpicture}%
+}
+\caption{Sơ đồ tuần tự (Sequence Diagram) luồng Trợ lý AI thực thi tác vụ trực tiếp}
+\label{fig:seq_ai_action}
+\end{figure}
+
+Hình \ref{fig:seq_ai_action} minh họa cơ chế biến mô hình ngôn ngữ lớn từ một công cụ hỏi đáp thụ động thành một tác nhân thực thi (\textit{Agentic Executor}): toàn bộ thao tác phân tích cú pháp JSON, chèn hàng loạt bản ghi vào \texttt{TaskDao}, đặt chuông báo thức và phát tín hiệu làm mới Widget đều diễn ra tự động trên luồng \texttt{Dispatchers.IO} trước khi trả kết quả sạch về tầng giao diện.
+
+Tương tự, đối với phân hệ tập trung Pomodoro, \texttt{PomodoroTimerEngine} được thiết kế như một máy trạng thái hữu hạn (\textit{Finite State Machine}) thuần Kotlin không phụ thuộc khung giao diện Android, gồm 4 trạng thái chuẩn (\texttt{IDLE}, \texttt{RUNNING}, \texttt{PAUSED}, \texttt{COMPLETED}) như thể hiện ở Hình \ref{fig:state_pomodoro}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    state/.style={rectangle, rounded corners=8pt, draw={rgb,255:red,30;green,64;blue,175}, thick, fill={rgb,255:red,239;green,246;blue,255}, minimum width=2.8cm, minimum height=1.0cm, align=center, font=\footnotesize\bfseries, text=black},
+    trans/.style={-{Stealth[length=2.4mm]}, thick, color={rgb,255:red,30;green,64;blue,175}}
+]
+    \node[state] (idle) at (-5.6, 1.8) {IDLE};
+    \node[state] (run) at (0, 1.8) {RUNNING};
+    \node[state] (pause) at (5.6, 1.8) {PAUSED};
+    \node[state] (comp) at (0, -1.9) {COMPLETED};
+
+    \draw[trans] (idle.east) -- node[above, font=\scriptsize, text=black] {\texttt{start(taskId)}} (run.west);
+    \draw[trans, bend right=35] (run.north west) to node[above, font=\scriptsize, text=black] {\texttt{reset()}} (idle.north east);
+
+    \draw[trans, bend left=24] (run.north east) to node[above, font=\scriptsize, text=black] {\texttt{pause()}} (pause.north west);
+    \draw[trans, bend left=24] (pause.south west) to node[below, font=\scriptsize, text=black] {\texttt{resume()}} (run.south east);
+
+    \draw[trans] (run.south) -- node[right, font=\scriptsize, text=black, align=left] {\texttt{tick() == 0}\\hoặc \texttt{skip()}} (comp.north);
+    \draw[trans, bend left=45] (comp.west) to node[left, font=\scriptsize, text=black, align=right] {\texttt{start()} / \texttt{resume()}\\(Pha kế tiếp)} (run.south west);
+    \draw[trans, bend left=22] (comp.south west) to node[below left, font=\scriptsize, text=black] {\texttt{reset()}} (idle.south);
+\end{tikzpicture}%
+}
+\caption{Máy trạng thái hữu hạn (State Machine) của \texttt{PomodoroTimerEngine}}
+\label{fig:state_pomodoro}
+\end{figure}

@@ -1,0 +1,121 @@
+\chapter{Tổng quan đề tài và Cơ sở lý thuyết}
+
+\section{Đặt vấn đề và tính cấp thiết của đề tài}
+Trong bối cảnh chuyển đổi số mạnh mẽ hiện nay, khối lượng thông tin và đầu việc mà mỗi sinh viên cũng như người lao động trí óc phải xử lý hằng ngày ngày càng gia tăng. Một sinh viên đại học ngành Công nghệ Thông tin thường phải theo dõi đồng thời lịch học trên giảng đường, hạn nộp bài tập lớn của nhiều học phần, lịch họp nhóm đồ án, kế hoạch tự học ngoại ngữ và các hoạt động cá nhân. Khi thiếu một công cụ tổ chức khoa học, người dùng rất dễ rơi vào trạng thái quá tải nhận thức (\textit{cognitive overload}), bỏ sót các mốc thời gian quan trọng hoặc phân bổ thời gian thiếu hợp lý giữa các công việc khẩn cấp và công việc dài hạn.
+
+Bên cạnh bài toán ghi nhớ đầu việc, khả năng duy trì sự tập trung sâu (\textit{deep work}) trên thiết bị di động cũng là một thách thức đáng kể. Sự gián đoạn liên tục từ mạng xã hội và thông báo ngoài lề khiến hiệu suất thực thi suy giảm rõ rệt, dẫn đến tâm lý trì hoãn (\textit{procrastination}) và đứt gãy thói quen làm việc hằng ngày. Đồng thời, trong thực tế sử dụng tại giảng đường, hầm gửi xe hoặc khi di chuyển, kết nối mạng di động không phải lúc nào cũng ổn định. Nếu ứng dụng quản lý công việc phụ thuộc hoàn toàn vào máy chủ đám mây, người dùng sẽ gặp độ trễ cao hoặc không thể tra cứu, cập nhật nhiệm vụ khi ngoại tuyến.
+
+Xuất phát từ những nhu cầu thực tiễn đó, việc xây dựng \textbf{TaskFlow} --- một ứng dụng di động gốc (\textit{Native Android}) kết hợp chặt chẽ giữa lưu trữ cục bộ tốc độ cao (\textit{Local-First}), bộ đếm tập trung Pomodoro chạy nền bền bỉ, hệ thống tạo động lực qua chuỗi ngày hoàn thành (\textit{Streak \& Badges}) và trợ lý thông minh ứng dụng Trí tuệ nhân tạo tạo sinh (\textit{Generative AI}) hỗ trợ tiếng Việt tự nhiên --- mang ý nghĩa thiết thực cả về mặt học thuật lẫn giá trị ứng dụng thực tế.
+
+\section{Khảo sát hiện trạng và định hướng giải pháp TaskFlow}
+Qua khảo sát các nhóm ứng dụng quản lý công việc phổ biến trên kho ứng dụng di động hiện nay (như Google Tasks, Microsoft To Do hay Forest), mỗi nhóm công cụ đều có thế mạnh riêng nhưng vẫn tồn tại những khoảng trống nhất định đối với nhu cầu tích hợp toàn diện của người dùng cá nhân:
+\begin{itemize}
+    \item \textbf{Nhóm ứng dụng danh sách việc cần làm đơn thuần:} Giao diện gọn nhẹ, dễ tạo tác vụ nhanh nhưng thường thiếu bộ đếm thời gian tập trung Pomodoro tích hợp sẵn, không thống kê thời lượng làm việc thực tế trên từng đầu việc và thiếu cơ chế huy hiệu thúc đẩy duy trì thói quen dài hạn.
+    \item \textbf{Nhóm ứng dụng tập trung chống xao nhãng:} Mạnh về đồng hồ đếm ngược và yếu tố trò chơi hóa, nhưng lại thiếu hệ thống quản lý lịch biểu theo tháng, công việc lặp lại định kỳ phức tạp (theo ngày, tuần, tháng, năm kèm giới hạn số lần lặp) và không có lớp bảo mật riêng bằng mã PIN hay vân tay.
+    \item \textbf{Hạn chế về nhập liệu thủ công:} Khi người dùng cần lên kế hoạch cho cả tuần hoặc cả tháng (ví dụ 20--30 đầu việc liên tiếp), việc mở biểu mẫu nhập tay từng tiêu đề, chọn ngày và giờ tiêu tốn rất nhiều thao tác chạm.
+\end{itemize}
+
+Bảng \ref{tab:comparison_approach} đối chiếu sự khác biệt giữa cách tiếp cận truyền thống phụ thuộc đám mây và định hướng thiết kế của hệ thống \textbf{TaskFlow}.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh định hướng thiết kế TaskFlow với ứng dụng quản lý tác vụ thông thường}
+\label{tab:comparison_approach}
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{tabularx}{\textwidth}{|L{3.4cm}|Y|Y|}
+\hline
+\textbf{Tiêu chí đánh giá} & \textbf{Ứng dụng truyền thống (Cloud-Centric)} & \textbf{Giải pháp TaskFlow (Local-First + AI)} \\
+\hline
+Khả năng hoạt động ngoại tuyến & Bị giới hạn hoặc không thể tạo/lọc dữ liệu khi mất kết nối Internet. & Hoạt động trọn vẹn 100\% chức năng cốt lõi ngoại tuyến qua Room SQLite. \\
+\hline
+Phương thức khởi tạo lịch trình & Nhập liệu thủ công từng công việc qua nhiều bước chọn ngày, giờ. & Hỗ trợ cả biểu mẫu chuẩn lẫn giao tiếp ngôn ngữ tự nhiên với AI để tạo đơn hoặc hàng loạt task. \\
+\hline
+Quản lý sự tập trung & Thường tách rời thành ứng dụng bấm giờ riêng biệt, không gắn với đầu việc. & Tích hợp \texttt{PomodoroService} gắn trực tiếp thời gian tập trung vào từng công việc cụ thể. \\
+\hline
+Độ tin cậy của nhắc việc & Dễ bị trễ hạn trên Android 12--15 do cơ chế tiết kiệm pin hệ thống. & Kết hợp \texttt{AlarmManager.setAlarmClock} và \texttt{TaskReminderRecovery} tự phục hồi sau khi khởi động lại máy. \\
+\hline
+Bảo vệ quyền riêng tư cục bộ & Phụ thuộc khóa màn hình chung của điện thoại. & Lớp khóa độc lập bằng mã PIN băm SHA-256 kết hợp xác thực vân tay \texttt{BiometricPrompt}. \\
+\hline
+An toàn sao lưu dữ liệu & Đóng khung trên máy chủ nhà cung cấp, khó kiểm soát tệp sao lưu. & Xuất tệp JSON minh bạch và khôi phục an toàn qua bộ kiểm định 5 bước (\texttt{BackupValidator}). \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Cơ sở lý thuyết nền tảng phát triển ứng dụng Android}
+
+\subsection{Hệ điều hành Android, Ngôn ngữ Kotlin và Lập trình bất đồng bộ}
+Ứng dụng TaskFlow được phát triển bằng ngôn ngữ \textbf{Kotlin} (phiên bản \texttt{2.1.10}) biên dịch trên nền tảng JDK 17, hỗ trợ dải thiết bị rộng từ \textbf{Android 8.0 Oreo (API 26)} đến \textbf{Android 15 (API 35)} \cite{android_arch}. Kotlin cung cấp hệ thống kiểu an toàn rỗng (\textit{Null Safety}), lớp dữ liệu bất biến (\texttt{data class}), lớp niêm phong (\texttt{sealed interface / sealed class}) để mô hình hóa trạng thái giao diện chính xác và giảm thiểu lỗi \texttt{NullPointerException} lúc thực thi.
+
+Để đảm bảo giao diện luôn phản hồi mượt mà ở tốc độ 60--120 khung hình/giây mà không gây lỗi treo luồng chính (\textit{Application Not Responding --- ANR}), toàn bộ tác vụ truy xuất cơ sở dữ liệu, đọc/ghi tệp sao lưu và gọi mạng tới mô hình AI đều được thực thi bất đồng bộ thông qua \textbf{Kotlin Coroutines} và \textbf{Flow} \cite{kotlin_coroutines}:
+\begin{itemize}
+    \item \textbf{Structured Concurrency (\texttt{viewModelScope}):} Tự động hủy các tác vụ ngầm gắn với vòng đời của \texttt{ViewModel} khi người dùng rời khỏi màn hình, ngăn chặn rò rỉ bộ nhớ (\textit{memory leak}).
+    \item \textbf{Chuyển ngữ cảnh luồng (\texttt{Dispatchers.IO} \& \texttt{Dispatchers.Default}):} Tách biệt hoàn toàn các truy vấn I/O đĩa cứng, mạng và các phép tính thống kê nặng khỏi luồng giao diện \texttt{Dispatchers.Main}.
+    \item \textbf{Luồng phản ứng (\texttt{Flow} \& \texttt{StateFlow}):} Cho phép tầng cơ sở dữ liệu phát tín hiệu thay đổi theo thời gian thực lên tầng trình diễn mỗi khi có bất kỳ bản ghi công việc hay phiên Pomodoro nào được cập nhật.
+\end{itemize}
+
+\subsection{Giao diện khai báo Jetpack Compose và Material Design 3}
+Thay vì xây dựng toàn bộ màn hình bằng hệ thống phân cấp tệp XML truyền thống (\texttt{ViewGroup}, \texttt{RecyclerView}) đòi hỏi đồng bộ trạng thái thủ công phức tạp, TaskFlow sử dụng bộ công cụ giao diện khai báo hiện đại \textbf{Jetpack Compose} kết hợp hệ thống thiết kế \textbf{Material Design 3} \cite{android_compose, material3}. Trong mô hình khai báo, giao diện là một hàm toán học phụ thuộc trực tiếp vào trạng thái hiện tại: $UI = f(State)$. Khi trạng thái thay đổi, cơ chế \textit{Recomposition} thông minh của Compose chỉ vẽ lại đúng những thành phần con có dữ liệu biến đổi.
+
+Bên cạnh đó, dự án vẫn thể hiện khả năng tương thích linh hoạt (\textit{Interoperability}) của nền tảng Android khi sử dụng \texttt{RemoteViews} chuẩn XML cho tiện ích màn hình chính (\textit{App Widget}) do tiến trình Launcher của hệ điều hành yêu cầu cấu trúc \texttt{RemoteViewsService} chuyên biệt \cite{android_widgets}.
+
+\section{Kiến trúc MVVM và Luồng dữ liệu một chiều (UDF)}
+Tuân thủ chặt chẽ hướng dẫn kiến trúc ứng dụng chính thức của Google (\textit{Guide to App Architecture}) \cite{android_arch}, TaskFlow được phân tách thành các tầng độc lập theo mẫu \textbf{Model -- View -- ViewModel (MVVM)} vận hành trên nguyên lý \textbf{Luồng dữ liệu một chiều (Unidirectional Data Flow --- UDF)}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    box/.style={rectangle, rounded corners=6pt, draw={rgb,255:red,30;green,64;blue,175}, thick, fill={rgb,255:red,239;green,246;blue,255}, text width=3.3cm, minimum height=1.4cm, align=center, font=\small\bfseries, text=black},
+    subbox/.style={rectangle, rounded corners=5pt, draw={rgb,255:red,15;green,118;blue,110}, thick, fill={rgb,255:red,240;green,253;blue,250}, text width=3.5cm, minimum height=1.3cm, align=center, font=\footnotesize, text=black},
+    arrow/.style={-{Stealth[length=2.8mm]}, thick, color={rgb,255:red,30;green,64;blue,175}}
+]
+    \node[box] (ui) at (-7.0, 0) {Tầng Giao diện (UI)\\\normalfont\scriptsize Jetpack Compose Screens};
+    \node[box] (vm) at (0, 0) {Tầng Trạng thái\\\normalfont\scriptsize ViewModel (\texttt{StateFlow})};
+    \node[box] (repo) at (7.0, 0) {Tầng Nghiệp vụ\\\normalfont\scriptsize Repository \& Helpers};
+
+    \node[subbox] (local) at (0, -2.6) {\textbf{Room SQLite (v4)}\\\scriptsize \texttt{TaskDao}, \texttt{PomodoroDao}};
+    \node[subbox] (cloud) at (7.0, -2.6) {\textbf{Dịch vụ Hệ thống \& AI}\\\scriptsize Firebase AI,\\[-1pt]\scriptsize AlarmManager, FGS};
+
+    \draw[arrow] ([yshift=9pt]ui.east) -- node[above, font=\scriptsize\bfseries, text=black] {Sự kiện (User Events)} ([yshift=9pt]vm.west);
+    \draw[arrow] ([yshift=-9pt]vm.west) -- node[below, font=\scriptsize, text=black] {Trạng thái (\texttt{UiState})} ([yshift=-9pt]ui.east);
+
+    \draw[arrow] ([yshift=9pt]vm.east) -- node[above, font=\scriptsize\bfseries, text=black] {Gọi hàm \texttt{suspend}} ([yshift=9pt]repo.west);
+    \draw[arrow] ([yshift=-9pt]repo.west) -- node[below, font=\scriptsize, text=black] {Luồng dữ liệu (\texttt{Flow})} ([yshift=-9pt]vm.east);
+
+    \draw[arrow] (repo.south west) -- node[below right, font=\scriptsize, text=black, align=center] {Truy xuất\\CSDL} (local.north east);
+    \draw[arrow] (local.north) -- node[left, font=\scriptsize, text=black] {Phát \texttt{Flow}} (vm.south);
+    \draw[arrow] (repo.south) -- node[right, font=\scriptsize, text=black] {Kích hoạt} (cloud.north);
+\end{tikzpicture}%
+}
+\caption{Mô hình kiến trúc MVVM kết hợp Luồng dữ liệu một chiều (UDF) trong TaskFlow}
+\label{fig:mvvm_udf}
+\end{figure}
+
+Như minh họa tại Hình \ref{fig:mvvm_udf}, chu trình khép kín của UDF mang lại ba lợi ích cốt lõi:
+\begin{enumerate}
+    \item \textbf{Nguồn chân lý duy nhất (\textit{Single Source of Truth}):} Trạng thái hiển thị được đóng gói trong các đối tượng bất biến (như \texttt{HomeUiState}, \texttt{CalendarUiState}, \texttt{StatsUiState}, \texttt{BadgesUiState}) phát ra từ \texttt{StateFlow}, loại bỏ hoàn toàn hiện tượng lệch dữ liệu giữa các thành phần trên cùng màn hình.
+    \item \textbf{Khả năng kiểm thử độc lập (\textit{Testability}):} Các lớp \texttt{ViewModel} và bộ tính toán nghiệp vụ không phụ thuộc trực tiếp vào \texttt{Activity} hay \texttt{View}, cho phép kiểm thử tự động trên JVM bằng \texttt{JUnit 4} và \texttt{kotlinx-coroutines-test}.
+    \item \textbf{Bền vững qua thay đổi cấu hình:} Khi xoay màn hình hoặc chuyển đổi chế độ sáng/tối, \texttt{ViewModel} giữ nguyên trạng thái trong bộ nhớ kết hợp \texttt{SavedStateHandle} mà không cần truy vấn lại từ đầu.
+\end{enumerate}
+
+\section{Lưu trữ cục bộ Room, Dịch vụ Firebase AI và Phương pháp Pomodoro}
+
+\subsection{Thư viện ánh xạ quan hệ đối tượng Room Persistence Library}
+\textbf{Room} là lớp trừu tượng hóa chính thức do Google phát triển bên trên công cụ cơ sở dữ liệu nhúng SQLite của Android \cite{android_room}. Thông qua trình xử lý ký hiệu \textbf{KSP (Kotlin Symbol Processing)}, Room kiểm tra tính hợp lệ của toàn bộ câu lệnh truy vấn SQL ngay tại thời điểm biên dịch (\textit{compile-time verification}), tự động ánh xạ kết quả sang các đối tượng Kotlin và tích hợp nguyên bản với \texttt{kotlinx.coroutines.flow.Flow} để tự động phát bản cập nhật mỗi khi bảng dữ liệu biến đổi.
+
+\subsection{Nền tảng Firebase BaaS và Mô hình ngôn ngữ lớn Gemini AI}
+Hệ thống kết hợp hai dịch vụ đám mây trọng tâm thuộc hệ sinh thái \textbf{Firebase} (sử dụng \texttt{firebase-bom:34.0.0}):
+\begin{itemize}
+    \item \textbf{Firebase Authentication \cite{firebase_auth}:} Cung cấp cơ chế xác thực người dùng tiêu chuẩn công nghiệp qua tài khoản Email/Mật khẩu và đăng nhập một chạm bằng tài khoản Google (\textit{Google Sign-In OAuth 2.0}), quản lý mã thông báo phiên (\textit{session token}) tự động và an toàn.
+    \item \textbf{Firebase AI Logic \cite{firebase_ai}:} Cho phép ứng dụng di động giao tiếp trực tiếp và bảo mật (kèm cơ chế \textit{Firebase App Check}) tới họ mô hình ngôn ngữ lớn \textbf{Google Gemini} (\texttt{gemini-4-hydrogen}, \texttt{gemini-3.8-flash}, \texttt{gemini-3.5-flash-lite}). Bằng kỹ thuật thiết kế chỉ dẫn hệ thống có cấu trúc (\textit{Structured System Prompting}), mô hình có khả năng hiểu ngữ cảnh thời gian thực của người dùng bằng tiếng Việt và sinh ra các khối lệnh định dạng JSON để ứng dụng tự động thực thi vào cơ sở dữ liệu cục bộ.
+\end{itemize}
+
+\subsection{Phương pháp quản lý sự tập trung Pomodoro và Dịch vụ nền Android}
+\textbf{Phương pháp Pomodoro} do Francesco Cirillo đề xuất vào cuối thập niên 1980 chia nhỏ quá trình làm việc thành các phiên tập trung cao độ (mặc định 25 phút, gọi là một \textit{Pomodoro}) xen kẽ với các quãng nghỉ ngắn (5 phút) và một quãng nghỉ dài (15 phút) sau mỗi chu kỳ 4 phiên tập trung \cite{cirillo_pomodoro}. Phương pháp này giúp giảm mệt mỏi tinh thần, duy trì nhịp độ làm việc bền vững và định lượng được nỗ lực thực tế dành cho từng nhiệm vụ.
+
+Trên hệ điều hành Android hiện đại (đặc biệt từ Android 12 đến Android 15), các tiến trình nền thông thường sẽ bị hệ thống đóng băng chỉ sau vài phút khi người dùng tắt màn hình. Do đó, TaskFlow áp dụng hai cơ chế hệ thống chuyên dụng chuẩn mực của Android:
+\begin{itemize}
+    \item \textbf{Foreground Service (\texttt{specialUse}) \cite{android_fgs}:} Duy trì tiến trình đếm ngược Pomodoro sống liên tục cùng thông báo điều khiển trực quan trên thanh trạng thái (Tạm dừng, Tiếp tục, Bỏ qua, Dừng).
+    \item \textbf{Exact Alarm Clock (\texttt{AlarmManager.setAlarmClock}) \cite{android_alarms}:} Đảm bảo các mốc nhắc việc trước hạn, cảnh báo đến hạn và nhắc bảo vệ chuỗi Streak có khả năng đánh thức thiết bị khỏi chế độ tiết kiệm pin sâu (\textit{Doze Mode}) chính xác đến từng giây.
+\end{itemize}

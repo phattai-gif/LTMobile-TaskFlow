@@ -1,0 +1,37 @@
+\chapter{Kết luận và Hướng phát triển}
+
+\section{Tổng kết các kết quả đạt được}
+Sau quá trình nghiên cứu cơ sở lý thuyết, phân tích thiết kế kiến trúc và hiện thực hóa mã nguồn nghiêm túc, đồ án \textbf{``Xây dựng ứng dụng tổ chức và theo dõi tiến độ công việc tích hợp Trợ lí AI (TaskFlow)''} đã hoàn thành trọn vẹn các mục tiêu đề ra ban đầu cả về chiều sâu kỹ thuật lẫn tính hoàn thiện của sản phẩm thực tế:
+\begin{enumerate}
+    \item \textbf{Kiến trúc phần mềm hiện đại, chuẩn mực:} Xây dựng thành công ứng dụng Native Android hoàn chỉnh bằng 100\% ngôn ngữ \textbf{Kotlin} và giao diện khai báo \textbf{Jetpack Compose (Material Design 3)}, tuân thủ chặt chẽ kiến trúc phân tầng \textbf{MVVM + Unidirectional Data Flow (UDF)} giúp mã nguồn rõ ràng, dễ bảo trì và mở rộng.
+    \item \textbf{Lưu trữ ngoại tuyến bền vững và linh hoạt:} Thiết kế cơ sở dữ liệu cục bộ \textbf{Room SQLite phiên bản 4} với đầy đủ cơ chế di trú lược đồ an toàn (\texttt{MIGRATION\_1\_2} đến \texttt{MIGRATION\_3\_4}), hỗ trợ quản lý công việc toàn diện, chu kỳ lặp lại thông minh xử lý chuẩn các biên ngày cuối tháng và đồng bộ tức thì trạng thái quá hạn.
+    \item \textbf{Ứng dụng thiết thực Trí tuệ nhân tạo tạo sinh (Agentic AI):} Tích hợp thành công dịch vụ \textbf{Firebase AI Logic (Google Gemini)} với cơ chế chuyển đổi dự phòng 3 mô hình (\texttt{gemini-4-hydrogen}, \texttt{gemini-3.8-flash}, \texttt{gemini-3.5-flash-lite}) và bộ thực thi \texttt{AiActionExecutor}, cho phép người dùng lên lịch hàng chục công việc bằng ngôn ngữ tiếng Việt tự nhiên chỉ qua một câu lệnh.
+    \item \textbf{Tối ưu hóa dịch vụ hệ thống chạy nền trên thiết bị thực tế:} Giải quyết triệt để bài toán trôi thời gian của đồng hồ \textbf{Pomodoro} bằng đồng hồ đơn điệu \texttt{elapsedRealtime} trên \texttt{Foreground Service}, đồng thời đảm bảo độ tin cậy tuyệt đối của hệ thống báo thức nhắc trước hạn, cảnh báo đến hạn và bảo vệ chuỗi Streak bằng \texttt{AlarmManager.\allowbreak setAlarmClock} kết hợp cơ chế tự phục hồi sau khi khởi động lại máy.
+    \item \textbf{Trải nghiệm hệ sinh thái khép kín và kiểm định chặt chẽ:} Hoàn thiện trọn bộ tính năng thống kê trực quan đa kỳ hạn, hệ thống trò chơi hóa 21 huy hiệu, tiện ích màn hình chính hai chiều (\textit{App Widget}), bảo mật mã PIN băm \texttt{SHA-256} kèm sinh trắc học vân tay, kiểm định tệp sao lưu JSON 5 bước và vượt qua 100\% bộ 57 kịch bản kiểm thử đơn vị tự động.
+\end{enumerate}
+
+\section{Hạn chế tồn tại và Bài học kinh nghiệm thực tiễn}
+
+\subsection{Một số hạn chế hiện tại của hệ thống}
+Bên cạnh những kết quả đã đạt được, trong khuôn khổ thời gian của một đồ án môn học, hệ thống vẫn còn một số điểm có thể tiếp tục hoàn thiện:
+\begin{itemize}
+    \item Cơ sở dữ liệu công việc hiện ưu tiên mô hình \textit{Local-First} kết hợp sao lưu/khôi phục qua tệp JSON, chưa tự động đồng bộ thời gian thực đa thiết bị (\textit{real-time multi-device sync}) khi cùng một tài khoản đăng nhập đồng thời trên điện thoại và máy tính bảng.
+    \item Trợ lý thông minh AI cần kết nối mạng Internet để giao tiếp với mô hình ngôn ngữ lớn Gemini trên đám mây; khi ngoại tuyến hoàn toàn, người dùng thao tác qua giao diện biểu mẫu truyền thống của ứng dụng.
+    \item Ứng dụng hiện mới tập trung vào quản lý công việc và năng suất cá nhân, chưa có không gian làm việc nhóm (\textit{shared workspace}) để phân công đầu việc giữa nhiều thành viên.
+\end{itemize}
+
+\subsection{Bài học kinh nghiệm kỹ thuật rút ra}
+Quá trình gỡ lỗi và kiểm thử thực tế trên thiết bị vật lý đã mang lại cho nhóm nhiều kinh nghiệm kỹ thuật quý báu vượt ra ngoài lý thuyết sách vở:
+\begin{itemize}
+    \item \textbf{Sự khác biệt giữa gỡ lỗi qua cáp USB và bản cài đặt APK độc lập trên máy thật:} Khi chạy gỡ lỗi trực tiếp từ Android Studio, tiến trình được hệ điều hành ưu tiên giữ sống; trong khi với bản cài đặt APK thông thường trên các bản ROM tùy biến mạnh (như ColorOS, HyperOS), việc khai báo đúng quyền báo thức chuẩn xác (\texttt{USE\_EXACT\_ALARM}), sử dụng \texttt{setAlarmClock} và thiết lập kênh thông báo \texttt{IMPORTANCE\_HIGH} thuộc danh mục \texttt{CATEGORY\_ALARM} đóng vai trò quyết định để thông báo nhắc trước hạn luôn nổ đúng từng phút.
+    \item \textbf{Tính tương thích ngược khi tuần tự hóa dữ liệu:} Khi sử dụng thư viện dựa trên cơ chế phản chiếu như \texttt{Gson}, việc bổ sung thuộc tính mới vào lớp dữ liệu Kotlin cần luôn đi kèm bước chuẩn hóa an toàn rỗng (\textit{null-safe normalization}) để bảo vệ dữ liệu lịch sử của người dùng phiên bản cũ.
+\end{itemize}
+
+\section{Hướng phát triển mở rộng trong tương lai}
+Từ nền tảng kiến trúc sạch và mô-đun hóa đã xây dựng của \textbf{TaskFlow}, nhóm định hướng bốn hướng nâng cấp tiềm năng trong giai đoạn tiếp theo:
+\begin{enumerate}
+    \item \textbf{Đồng bộ hóa đám mây hai chiều (\textit{Cloud Sync \& Conflict Resolution}):} Kết hợp cơ sở dữ liệu Room cục bộ với \textbf{Cloud Firestore} hoặc \textbf{WorkManager} để tự động đẩy các thay đổi lên đám mây dưới nền theo chiến lược \textit{Offline-First}, giải quyết xung đột theo dấu thời gian \texttt{updatedAt}.
+    \item \textbf{Không gian cộng tác nhóm (\textit{Collaborative Projects}):} Mở rộng lược đồ dữ liệu hỗ trợ bảng dự án chung, chia sẻ danh sách việc cần làm qua liên kết mời, gắn thẻ thành viên phụ trách và nhận thông báo đẩy qua \textit{Firebase Cloud Messaging (FCM)}.
+    \item \textbf{Tích hợp AI cục bộ trên thiết bị (\textit{On-Device AI với Gemini Nano}):} Khai thác bộ công cụ \textit{ML Kit GenAI / AICore} trên các dòng vi xử lý di động thế hệ mới để phân tích câu lệnh tạo công việc cơ bản ngay trên NPU của điện thoại mà không cần kết nối mạng.
+    \item \textbf{Mở rộng sang thiết bị đeo thông minh (\textit{Wear OS Companion App}):} Xây dựng ứng dụng đồng hành trên đồng hồ thông minh chạy Wear OS giúp người dùng theo dõi trực tiếp vòng tròn đếm ngược Pomodoro trên cổ tay và nhận phản hồi rung tinh tế khi chuyển pha nghỉ.
+\end{enumerate}

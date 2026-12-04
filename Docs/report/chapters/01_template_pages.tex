@@ -1,0 +1,107 @@
+% =========================================================================
+% TRANG MẪU 01: TỔNG QUAN NHÓM, BỐI CẢNH, PHẠM VI VÀ PHƯƠNG PHÁP NGHIÊN CỨU
+% =========================================================================
+\newpage
+\setcounter{page}{2}
+\thispagestyle{plain}
+
+\section*{Thông tin nhóm}
+Dự án \textbf{TaskFlow} được thực hiện bởi nhóm 02 sinh viên thuộc Viện Công nghệ Thông tin và Điện, Điện tử --- Trường Đại học Giao thông Vận tải TP. Hồ Chí Minh, với sự phân công nhiệm vụ cụ thể theo từng phân hệ như trong bảng sau:
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabularx}{\textwidth}{|L{3.5cm}|C{2.5cm}|Y|}
+\hline
+\textbf{Họ và tên} & \textbf{MSSV} & \textbf{Vai trò và hạng mục phụ trách chính} \\
+\hline
+\textbf{Trần Phát Tài} \newline \textit{(Nhóm trưởng)} & 086206011804 & Thiết kế giao diện Figma; kiến trúc hệ thống MVVM; thiết kế cơ sở dữ liệu (Room SQLite v4, Migrations); giao diện Material 3; tích hợp Firebase Auth \& Trợ lý AI Gemini (\texttt{FirebaseAiService}, \texttt{AiActionExecutor}); Pomodoro Foreground Service; Gamification (Streak \& 21 Badges); bảo mật PIN/vân tay; App Widget; sao lưu JSON; viết báo cáo đồ án và thiết kế slide thuyết trình. \\
+\hline
+\textbf{Nguyễn Quốc Thái} \newline \textit{(Thành viên)} & 087206004822 & Thiết kế giao diện Figma; xây dựng hệ thống Theme/Navigation nền tảng; màn hình Home \& kết nối Room DB; màn hình Chi tiết công việc (\texttt{TaskDetail}); Lịch biểu (\texttt{Calendar}); cơ chế khôi phục nhắc việc sau khởi động lại (\texttt{TaskReminderRecovery}); kiểm thử tích hợp thiết bị và thiết kế slide thuyết trình. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section*{Bối cảnh và lý do chọn đề tài}
+Trong môi trường học tập đại học và làm việc số hiện nay, sinh viên và người đi làm thường xuyên đối mặt với tình trạng quá tải đầu việc, quên hạn chót (deadline), xao nhãng khi làm việc dài giờ và gián đoạn truy cập khi thiếu kết nối Internet. Nhiều ứng dụng quản lý tác vụ hiện nay thường tách rời giữa danh sách việc cần làm và đồng hồ tập trung, hoặc phụ thuộc hoàn toàn vào máy chủ đám mây và thiếu khả năng lập lịch tự động bằng tiếng Việt tự nhiên. Vì vậy, nhóm lựa chọn xây dựng \textbf{TaskFlow} nhằm kết hợp triết lý lưu trữ cục bộ bền vững (\textit{Local-First}) với Trí tuệ nhân tạo tạo sinh (Gemini AI) và phương pháp tập trung khoa học Pomodoro.
+
+\textbf{Mục tiêu của đồ án:} Xây dựng hoàn chỉnh ứng dụng Native Android hỗ trợ quản lý trọn vẹn vòng đời công việc, tự động lập lịch hàng loạt qua hội thoại AI, đo lường phiên tập trung dưới nền, nhắc việc chính xác đến từng giây, thống kê trực quan và bảo vệ dữ liệu cá nhân bằng mã PIN/sinh trắc học.
+
+\section*{Phạm vi nghiên cứu}
+\begin{itemize}
+    \item \textbf{Nội dung triển khai:} Phát triển trên nền tảng Android (từ Android 8.0 API 26 đến Android 15 API 35) gồm 10 phân hệ: Xác thực Firebase/Google, CRUD \& công việc lặp lại, Lịch biểu tháng, Đồng hồ Pomodoro nền, Trợ lý AI Gemini thực thi lệnh trực tiếp vào CSDL, Thống kê biểu đồ, Chuỗi Streak \& 21 Huy hiệu, Nhắc việc chính xác, App Widget màn hình chính và Sao lưu/Phục hồi JSON 5 bước.
+    \item \textbf{Giới hạn của đồ án:} Dữ liệu nghiệp vụ ưu tiên lưu trữ cục bộ trên thiết bị qua Room SQLite kết hợp xuất/nhập tệp JSON; chưa triển khai cộng tác nhóm đa người dùng thời gian thực hoặc phiên bản trên hệ điều hành iOS.
+\end{itemize}
+
+\section*{Phương pháp nghiên cứu}
+\begin{itemize}
+    \item \textbf{Nghiên cứu tài liệu chính thống:} Tổng hợp kiến trúc chuẩn từ tài liệu Google Android Developers, Kotlin Coroutines, Jetpack Compose Material 3 và Firebase AI Logic.
+    \item \textbf{Kỹ thuật thiết kế \& lập trình:} Áp dụng mô hình \textbf{MVVM + UDF} với \texttt{StateFlow}, lưu trữ an toàn kiểu với \textbf{Room Database (v4)}, xử lý nền bằng \texttt{ForegroundService} và báo thức \texttt{AlarmManager.setAlarmClock}.
+    \item \textbf{Quy trình phát triển \& kiểm chứng:} Quản lý mã nguồn phân nhánh trên Git/GitHub (\textit{Feature Branching \& Pull Requests}), kiểm thử đơn vị tự động (\textbf{JUnit 4} --- 57 Test Cases) và kiểm thử thực nghiệm trên thiết bị vật lý Android.
+\end{itemize}
+
+% =========================================================================
+% TRANG MẪU 02: TỜ TÓM TẮT DỰ ÁN (PROJECT OVERVIEW SHEET)
+% =========================================================================
+\newpage
+\thispagestyle{plain}
+
+\section*{Project: TaskFlow --- AI Task \& Focus Management}
+
+\subsection*{Description}
+\textbf{TaskFlow} là ứng dụng Android Native xây dựng bằng \textbf{Kotlin} và \textbf{Jetpack Compose}, giúp cá nhân tổ chức công việc, theo dõi tiến độ trực quan và tối ưu sự tập trung theo kiến trúc \textit{Local-First}. Ứng dụng tích hợp cơ sở dữ liệu cục bộ \textbf{Room SQLite}, dịch vụ đám mây \textbf{Firebase BaaS} và mô hình ngôn ngữ lớn \textbf{Gemini AI} cho phép khởi tạo, hoàn thành hoặc xóa lịch trình trực tiếp bằng ngôn ngữ tự nhiên.
+
+\begin{center}
+\fcolorbox{tfBorder}{tfLightBlue}{
+    \begin{minipage}{0.95\textwidth}
+        \vspace{4pt}
+        \begin{tabularx}{\textwidth}{m{2.2cm} >{\raggedright\arraybackslash}X m{2.3cm}}
+            \centering\includegraphics[width=1.9cm]{taskflow_logo.png} &
+            {\small
+            \textbf{Kiến trúc cốt lõi TaskFlow v1.0}\newline
+            $\bullet$ \textbf{Giao diện:} Jetpack Compose + Material 3 + App Widget\newline
+            $\bullet$ \textbf{Trạng thái:} MVVM + Unidirectional Data Flow\newline
+            $\bullet$ \textbf{Lưu trữ \& Nền:} Room SQLite (v4) + Pomodoro FGS + \texttt{AlarmManager}\newline
+            $\bullet$ \textbf{Trí tuệ nhân tạo:} Firebase AI (\texttt{gemini-4-hydrogen} / \texttt{3.8-flash})\newline
+            \textit{Quét mã QR để tải trực tiếp \texttt{TaskFlow-v1.0.apk}}} &
+            \centering\arraybackslash\includegraphics[width=2.0cm]{taskflow_qr.png}
+        \end{tabularx}
+        \vspace{4pt}
+    \end{minipage}
+}
+\end{center}
+
+\subsection*{Key Features}
+\begin{itemize}
+    \item \textbf{Task \& Recurrence Management:} Thêm, sửa, xóa, lọc theo mức ưu tiên và tự sinh công việc lặp lại định kỳ.
+    \item \textbf{AI Task Assistant:} Hội thoại tiếng Việt tự nhiên, tự động bóc tách khối JSON để tạo hàng loạt công việc vào lịch.
+    \item \textbf{Pomodoro Focus \& Exact Reminders:} Đếm giờ chống lệch qua \texttt{ForegroundService} và báo thức chính xác \texttt{setAlarmClock}.
+    \item \textbf{Analytics, Streak \& 21 Badges:} Biểu đồ hoàn thành theo tuần/tháng, bảo vệ chuỗi ngày liên tiếp và mở khóa huy hiệu.
+    \item \textbf{Security \& JSON Backup:} Khóa PIN băm SHA-256, vân tay \texttt{BiometricPrompt}, Widget màn hình chính và sao lưu JSON.
+\end{itemize}
+
+\subsection*{Technologies Used}
+\begin{itemize}
+    \item \textbf{Frontend \& UI:} Kotlin 2.1.10, Jetpack Compose (BOM 2024.10.01), Material Design 3, AppWidgetProvider.
+    \item \textbf{Architecture \& Async:} AndroidX Lifecycle ViewModel, StateFlow, Kotlinx Coroutines 1.8.1.
+    \item \textbf{Database \& Cloud AI:} Room SQLite 2.6.1 (KSP), Gson 2.10.1, Firebase BoM 34.0.0 (Auth, AI Logic, Analytics).
+    \item \textbf{Testing \& Build Tool:} JUnit 4.13.2, Coroutines Test, AndroidX Core Testing, Gradle Kotlin DSL (JDK 17).
+\end{itemize}
+
+\subsection*{Getting Started}
+\begin{itemize}
+    \item \textbf{Clone Repository:} \url{https://github.com/phattai-gif/LTMobile-TaskFlow.git}
+    \item \textbf{Open Project:} Mở thư mục \texttt{Code/} bằng Android Studio (JDK 17, Android SDK 35) và đồng bộ Gradle.
+    \item \textbf{Configure Firebase:} Tệp cấu hình \texttt{Code/app/google-services.json} đã được tích hợp sẵn cho dự án.
+    \item \textbf{Build \& Run:} Chạy lệnh \texttt{./gradlew assembleDebug} hoặc quét mã QR phía trên để cài đặt tệp APK.
+\end{itemize}
+
+\subsection*{Future Enhancements}
+\begin{itemize}
+    \item \textbf{Cloud Realtime Sync:} Đồng bộ hóa dữ liệu công việc hai chiều theo thời gian thực đa thiết bị qua Cloud Firestore.
+    \item \textbf{Collaborative Workspaces:} Bổ sung không gian làm việc nhóm, phân công nhiệm vụ và bình luận trực tiếp.
+    \item \textbf{Smart Voice \& Wear OS:} Mở rộng điều khiển giọng nói rảnh tay và ứng dụng đồng hành trên đồng hồ thông minh.
+\end{itemize}
+
+\noindent\textbf{Repository \& Release:} \url{https://github.com/phattai-gif/LTMobile-TaskFlow}

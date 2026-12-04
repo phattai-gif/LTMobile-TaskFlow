@@ -1,0 +1,150 @@
+\documentclass[12pt,a4paper]{report}
+
+% ================= ENCODING & VIETNAMESE LANGUAGE =================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx} % Font chữ chuẩn Times New Roman cho báo cáo học thuật
+\usepackage{amsmath}
+\usepackage{indentfirst} % Thụt đầu dòng ở cả đoạn văn đầu tiên sau tiêu đề chương/mục
+\emergencystretch=3em
+\sloppy
+
+% ================= PAGE GEOMETRY & SPACING =================
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=3.0cm,right=2.0cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{2.5pt}
+\setlength{\parindent}{0.75cm}
+
+% ================= GRAPHICS, COLORS & DIAGRAMS =================
+\usepackage{graphicx}
+\graphicspath{{assets/}}
+\usepackage[table]{xcolor}
+\definecolor{uthTeal}{HTML}{000000}
+\definecolor{uthRed}{HTML}{000000}
+\definecolor{tfNavy}{HTML}{000000}
+\definecolor{tfPrimary}{HTML}{000000}
+\definecolor{tfLightBlue}{HTML}{F3F4F6}
+\definecolor{tfGray}{HTML}{000000}
+\definecolor{tfBorder}{HTML}{6B7280}
+\definecolor{codeBg}{HTML}{F8FAFC}
+\definecolor{codeKeyword}{HTML}{000000}
+\definecolor{codeComment}{HTML}{000000}
+\definecolor{codeString}{HTML}{000000}
+
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit}
+
+% ================= TABLES, LISTS & CODE LISTINGS =================
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[font=small,labelfont=bf,labelsep=colon]{caption}
+\captionsetup[table]{position=above, skip=8pt}
+\captionsetup[figure]{position=below, skip=8pt}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+\usepackage{enumitem}
+\setlist[itemize]{topsep=2pt, itemsep=2pt, leftmargin=1.1cm}
+\setlist[enumerate]{topsep=2pt, itemsep=2pt, leftmargin=1.1cm}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\usepackage{listings}
+\lstdefinestyle{kotlinstyle}{
+    backgroundcolor=\color{codeBg},
+    basicstyle=\ttfamily\footnotesize\color{black},
+    keywordstyle=\color{black}\bfseries,
+    commentstyle=\color{black}\itshape,
+    stringstyle=\color{black},
+    numbers=left,
+    numberstyle=\tiny\color{black},
+    numbersep=7pt,
+    frame=single,
+    rulecolor=\color{tfBorder},
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b,
+    morekeywords={package,import,class,object,interface,fun,val,var,if,else,when,for,while,return,suspend,override,private,internal,data,enum,sealed,companion,by,lazy,try,catch,finally,throw,true,false,null}
+}
+\lstset{style=kotlinstyle}
+\renewcommand{\lstlistingname}{Đoạn mã}
+
+% ================= HEADERS, FOOTERS & SECTION TITLES =================
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Đồ án Lập trình Thiết bị Di động --- Ứng dụng TaskFlow}}
+\fancyhead[R]{\small\textit{UTH}}
+\fancyfoot[L]{\small\textit{Trần Phát Tài --- Nguyễn Quốc Thái}}
+\fancyfoot[R]{\small\textbf{Trang \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyfoot[L]{\small\textit{Trần Phát Tài --- Nguyễn Quốc Thái}}
+    \fancyfoot[R]{\small\textbf{Trang \thepage}}
+    \renewcommand{\headrulewidth}{0pt}
+    \renewcommand{\footrulewidth}{0.4pt}
+}
+
+\usepackage{titlesec}
+\titleformat{\chapter}[block]
+  {\normalfont\Large\bfseries\centering\color{black}}
+  {\MakeUppercase{Chương\ \thechapter:\ }}
+  {0pt}
+  {\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{12pt}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{black}}
+  {\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{black}}
+  {\thesubsection}{0.7em}{}
+
+% ================= HYPERLINKS =================
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{
+    pdftitle={Bao cao Do an Lap trinh Thiet bi Di dong - TaskFlow},
+    pdfauthor={Tran Phat Tai, Nguyen Quoc Thai},
+    pdfsubject={Xay dung ung dung to chuc va theo doi tien do cong viec tich hop tro li AI}
+}
+
+% Cấu hình thời gian trên trang bìa (khớp mẫu bìa được cung cấp)
+\newcommand{\ReportLocationDate}{TP. Hồ Chí Minh, tháng 12 năm 2025}
+
+\begin{document}
+
+% 1. Trang bìa chuẩn UTH (Trang 1)
+\input{chapters/00_cover}
+
+% 2. Hai trang mẫu mở đầu dự án theo quy định (Trang 2 - 3)
+\input{chapters/01_template_pages}
+
+% 3. Lời cảm ơn, Mục lục, Danh mục hình ảnh, bảng biểu và từ viết tắt
+\input{chapters/02_frontmatter}
+
+% 4. Nội dung 5 chương chính của báo cáo
+\input{chapters/ch1_introduction_theory}
+\input{chapters/ch2_analysis_design}
+\input{chapters/ch3_implementation}
+\input{chapters/ch4_testing_deployment}
+\input{chapters/ch5_conclusion}
+
+% 5. Tài liệu tham khảo chính thống
+\input{chapters/references}
+
+\end{document}

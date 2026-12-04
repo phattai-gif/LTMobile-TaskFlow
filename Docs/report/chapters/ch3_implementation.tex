@@ -1,0 +1,255 @@
+\chapter{Hiện thực hóa Ứng dụng TaskFlow}
+
+\section{Tổ chức cấu trúc mã nguồn và Môi trường phát triển}
+
+\subsection{Quản lý phụ thuộc tập trung với Gradle Version Catalog}
+Dự án \textbf{TaskFlow} được phát triển trên môi trường Android Studio Ladybug sử dụng hệ thống xây dựng \textbf{Gradle Kotlin DSL} (\texttt{build.gradle.kts}) kết hợp danh mục phiên bản tập trung (\texttt{gradle/libs.versions.toml}). Toàn bộ thư viện cốt lõi được đồng bộ hóa phiên bản thông qua cơ chế \textit{Bill of Materials (BOM)} nhằm triệt tiêu xung đột phụ thuộc bắc cầu (\textit{transitive dependency conflict}):
+\begin{itemize}
+    \item \textbf{Biên dịch \& Ngôn ngữ:} Kotlin \texttt{2.1.10}, trình xử lý ký hiệu KSP, mục tiêu biên dịch Java 17, \texttt{minSdk = 26} (Android 8.0) và \texttt{targetSdk / compileSdk = 35} (Android 15).
+    \item \textbf{Giao diện người dùng:} \texttt{androidx.compose:compose-bom:2024.10.01} (Material 3, Compose Foundation, Navigation Compose, Material Icons Extended).
+    \item \textbf{Lưu trữ \& Bất đồng bộ:} Room \texttt{2.6.1} (\texttt{room-runtime}, \texttt{room-ktx}, \texttt{room-compiler}), Kotlinx Coroutines \texttt{1.8.1}, Gson \texttt{2.10.1}.
+    \item \textbf{Đám mây, AI \& Bảo mật:} Firebase BoM \texttt{34.0.0} (\texttt{firebase-auth}, \texttt{firebase-ai}, \texttt{firebase-analytics}, \texttt{firebase-database}, \texttt{firebase-appcheck-debug}), Google Play Services Auth \texttt{21.2.0} và AndroidX Biometric \texttt{1.2.0-alpha05}.
+\end{itemize}
+
+\subsection{Cấu trúc phân gói mã nguồn (Package Organization)}
+Mã nguồn nằm tại gói gốc \texttt{com.team.taskmanagementapp}, được phân tách thành các gói chuyên trách phản ánh trực tiếp kiến trúc 4 tầng đã thiết kế ở Chương 2 (Bảng \ref{tab:package_structure}).
+
+\begin{table}[H]
+\centering
+\caption{Cấu trúc phân gói mã nguồn thực tế của dự án TaskFlow}
+\label{tab:package_structure}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabularx}{\textwidth}{|L{4.2cm}|Y|}
+\hline
+\textbf{Đường dẫn gói (Package)} & \textbf{Các lớp tiêu biểu và chức năng đảm nhiệm} \\
+\hline
+\texttt{ai/} & \texttt{FirebaseAiService}, \texttt{AiActionExecutor}, \texttt{AiChatHistoryManager}: Kết nối mô hình Gemini, phân tích JSON hành động và quản lý lịch sử chat. \\
+\hline
+\texttt{data/local/db/} \newline \texttt{data/local/dao/} \newline \texttt{data/local/entity/} & \texttt{AppDatabase}, \texttt{Converters}, \texttt{TaskDao}, \texttt{PomodoroDao}, \texttt{Task}, \texttt{PomodoroSession}: Định nghĩa thực thể, truy vấn SQL, giao dịch nguyên tử và di trú CSDL v1--v4. \\
+\hline
+\texttt{data/model/} \newline \texttt{data/repository/} \newline \texttt{data/validation/} & Các kiểu liệt kê (\texttt{Priority}, \texttt{TaskStatus}, \texttt{RecurrenceType}, \texttt{SessionType}), mô hình thống kê, \texttt{TaskRepository}, \texttt{PomodoroRepository}, \texttt{BackupValidator}. \\
+\hline
+\texttt{pomodoro/} & \texttt{PomodoroTimerEngine}, \texttt{PomodoroService}, \texttt{Pomodoro\allowbreak CompletionTracker}, \texttt{Pomodoro\allowbreak TimerController}, \texttt{PomodoroConfig}: Bộ máy bấm giờ chống trôi và dịch vụ tiền cảnh. \\
+\hline
+\texttt{receiver/} & \texttt{AlarmReceiver}, \texttt{BootReceiver}, \texttt{TimeChangeReceiver}: Tiếp nhận tín hiệu báo thức nhắc việc, hết hạn, bảo vệ Streak và khôi phục sau khởi động máy. \\
+\hline
+\texttt{ui/} (\texttt{home}, \texttt{calendar}, \texttt{stats}, \texttt{badges}, \texttt{pomodoro}, \texttt{ai}...) & Toàn bộ màn hình Jetpack Compose, \texttt{ViewModel}, \texttt{UiState}, hệ thống điều hướng \texttt{TaskFlowApp} / \texttt{TaskFlow\allowbreak BottomNavigation} và giao diện \texttt{SetPinScreen}. \\
+\hline
+\texttt{util/} & \texttt{AlarmScheduler}, \texttt{NotificationHelper}, \texttt{TaskReminderTiming}, \texttt{TaskReminder\allowbreak Recovery}, \texttt{RecurrenceHelper}, \texttt{StreakCalculator}, \texttt{PinManager}, \texttt{BiometricAuthHelper}, \texttt{BackupManager}. \\
+\hline
+\texttt{widget/} & \texttt{TaskWidgetProvider}, \texttt{TaskWidgetService}, \texttt{WidgetUpdater}: Cung cấp tiện ích danh sách việc hôm nay hai chiều ngoài màn hình chính Android. \\
+\hline
+\end{tabularx}
+\end{table}
+
+Tại điểm khởi đầu vòng đời ứng dụng, lớp \texttt{TaskApplication} thực hiện ba nhiệm vụ quan trọng ngay trong \texttt{onCreate()}: (1) khởi tạo sớm kênh thông báo ưu tiên cao qua \texttt{NotificationHelper.\allowbreak ensureChannels(this)}; (2) đăng ký bộ lắng nghe \texttt{Invalidation\allowbreak Tracker.\allowbreak Observer("tasks")} của Room để tự động kích hoạt \texttt{WidgetUpdater} mỗi khi dữ liệu công việc thay đổi; và (3) chạy ngầm \texttt{TaskReminderRecovery.\allowbreak rescheduleAll(this)} trên \texttt{Dispatchers.IO} để rà soát, khôi phục toàn bộ lịch báo thức còn hiệu lực.
+
+\section{Hiện thực Tầng dữ liệu Room, Chu kỳ lặp và Đồng bộ Quá hạn}
+
+\subsection{Truy vấn phản ứng và Di trú lược đồ an toàn}
+Lớp \texttt{AppDatabase} duy trì thể hiện đơn nhất (\textit{Singleton}) kết hợp khóa đồng bộ \texttt{@Volatile} để tránh tranh chấp luồng. Khi nâng cấp lên phiên bản 4, hàm tiện ích \texttt{addColumnIfMissing} đọc bảng siêu dữ liệu \texttt{PRAGMA table\_info(`tasks`)} của SQLite trước khi phát lệnh \texttt{ALTER TABLE}, đảm bảo quá trình di trú có tính lũy đẳng (\textit{idempotent}) và không bao giờ làm mất dữ liệu hiện có của người dùng.
+
+Khi một công việc thay đổi trạng thái hoàn thành, phương thức mở rộng \texttt{Task.\allowbreak withCompletion\allowbreak Tracking} tự động đóng dấu mốc thời gian thực tế vào cột \texttt{completedAt} (hoặc xóa về \texttt{null} khi người dùng mở lại công việc) nhằm cung cấp dữ liệu đầu vào chính xác cho thuật toán tính chuỗi Streak và biểu đồ cột theo tuần/tháng.
+
+\subsection{Thuật toán sinh công việc lặp lại định kỳ (\texttt{RecurrenceHelper})}
+Đối với các công việc có bật cờ \texttt{isRecurring = true}, lớp \texttt{RecurrenceHelper} sử dụng gói thời gian hiện đại \texttt{java.time.LocalDate} để tính toán kỳ hạn kế tiếp mà vẫn giữ nguyên giờ, phút, giây đã thiết lập. Việc dùng \texttt{LocalDate.plusMonths()} giúp xử lý tự động các trường hợp biên của lịch Dương (ví dụ công việc lặp hàng tháng vào ngày 31/01 sẽ tự động điều chỉnh hợp lệ về ngày 28/02 hoặc 29/02 năm nhuận mà không bị tràn sang tháng 3).
+
+\begin{lstlisting}[caption={Thuật toán kiểm tra điều kiện dừng và sinh bản ghi lặp kế tiếp trong RecurrenceHelper.kt}, label={lst:recurrence_helper}]
+fun createNextRecurringTask(completedTask: Task): Task? {
+    if (!completedTask.isRecurring || completedTask.isPaused) return null
+    if (completedTask.recurrenceType == RecurrenceType.NONE) return null
+
+    val nextDueDate = calculateNextDueDate(
+        currentDueDateMillis = completedTask.dueDate,
+        recurrenceType = completedTask.recurrenceType,
+        interval = completedTask.recurrenceInterval
+    )
+    if (isRecurrenceEnded(completedTask, nextDueDate)) return null
+
+    val now = System.currentTimeMillis()
+    return completedTask.copy(
+        id = 0, // Let Room auto-generate primary key for the new occurrence
+        dueDate = nextDueDate,
+        status = TaskStatus.TODO,
+        isCompleted = false,
+        currentOccurrence = completedTask.currentOccurrence + 1,
+        completedPomodoros = 0,
+        totalFocusTimeMinutes = 0,
+        createdAt = now,
+        updatedAt = now,
+        completedAt = null
+    )
+}
+\end{lstlisting}
+
+Như thể hiện ở Đoạn mã \ref{lst:recurrence_helper}, hàm \texttt{isRecurrenceEnded} kiểm tra đồng thời hai ngưỡng chặn: ngày kết thúc (\texttt{repeatEndDate > 0 \&\& nextDueDate > repeatEndDate}) và giới hạn tổng số lần lặp (\texttt{repeatLimitCount > 0 \&\& currentOccurrence >= repeatLimitCount}). Đồng thời, bản ghi mới được đặt lại \texttt{completedPomodoros = 0} để phiên tập trung của kỳ mới được thống kê độc lập.
+
+\section{Hiện thực Trợ lý thông minh AI tích hợp Gemini}
+
+\subsection{Cơ chế chuyển đổi dự phòng mô hình 3 tầng (\texttt{FirebaseAiService})}
+Để tối ưu hóa độ sẵn sàng khi giao tiếp với dịch vụ đám mây, \texttt{FirebaseAiService} kết nối tới \texttt{Firebase.ai(backend = GenerativeBackend.googleAI())} và thiết lập chuỗi chuyển đổi dự phòng 3 cấp độ: ưu tiên gọi mô hình mạnh nhất \texttt{gemini-4-hydrogen}; nếu gặp giới hạn tần suất (\textit{quota}) hoặc lỗi tạm thời từ máy chủ, dịch vụ tự động thử lại tức thì trên \texttt{gemini-3.8-flash} và cuối cùng là \texttt{gemini-3.5-flash-lite}.
+
+Trước mỗi lượt gửi tin nhắn, hệ thống đọc thời gian hệ thống hiện tại theo định dạng chuẩn và truy xuất tối đa 15 công việc chưa hoàn thành từ \texttt{TaskDao.getActiveTasksSync()} để nhúng trực tiếp vào chỉ dẫn hệ thống (\textit{System Instruction}). Nhờ đó, khi người dùng ra lệnh ngắn gọn bằng tiếng Việt như \textit{``Đánh dấu xong việc nộp báo cáo giúp mình''} hoặc \textit{``Tạo lịch ôn tập mỗi ngày từ hôm nay đến cuối tháng''}, mô hình hiểu rõ hôm nay là ngày mấy và danh sách công việc hiện có gồm những mục nào.
+
+\subsection{Bộ phân tích và thực thi hành động hàng loạt (\texttt{AiActionExecutor})}
+Thay vì chỉ trả lời văn bản thuần túy, mô hình được huấn luyện qua chỉ dẫn hệ thống để đính kèm khối mã \texttt{```action ... ```} chứa cấu trúc JSON đơn (\texttt{\{...\}}) hoặc mảng JSON (\texttt{[...]}) ở cuối phản hồi. Lớp \texttt{AiActionExecutor} sử dụng biểu thức chính quy để bóc tách khối lệnh, làm sạch văn bản hiển thị và thực thi trực tiếp các thao tác cơ sở dữ liệu (Đoạn mã \ref{lst:ai_executor}).
+
+\begin{lstlisting}[caption={Bóc tách khối JSON đơn hoặc mảng hàng loạt trong AiActionExecutor.kt}, label={lst:ai_executor}]
+private val ACTION_REGEX = Regex(
+    "```(?:action|json:action)?\\s*([\\{\\[][\\s\\S]*?[\\}\\]])\\s*```",
+    RegexOption.IGNORE_CASE
+)
+
+suspend fun parseAndExecute(context: Context, rawResponse: String): AiParsedActionResult =
+    withContext(Dispatchers.IO) {
+        val matches = ACTION_REGEX.findAll(rawResponse).toList()
+        if (matches.isEmpty()) {
+            return@withContext AiParsedActionResult(cleanText = rawResponse.trim())
+        }
+        var cleanText = rawResponse
+        matches.forEach { cleanText = cleanText.replace(it.value, "") }
+
+        for (match in matches) {
+            val jsonStr = match.groupValues[1].trim()
+            if (jsonStr.startsWith("[")) {
+                val jsonArray = JSONArray(jsonStr)
+                for (i in 0 until jsonArray.length()) {
+                    processJsonAction(jsonArray.getJSONObject(i))
+                }
+            } else if (jsonStr.startsWith("{")) {
+                processJsonAction(JSONObject(jsonStr))
+            }
+        }
+        WidgetUpdater.notifyTasksChanged(context)
+        AiParsedActionResult(cleanText = cleanText.trim(), executedTasks = createdTasks)
+    }
+\end{lstlisting}
+
+Đặc biệt, trong lớp lưu trữ lịch sử trò chuyện \texttt{AiChatHistoryManager}, vì thư viện \texttt{Gson} sử dụng cơ chế phản chiếu Java (\textit{Reflection}) có thể bỏ qua giá trị khởi tạo mặc định của Kotlin đối với các bản ghi lịch sử cũ và gán \texttt{null} vào trường danh sách công việc, nhóm đã bổ sung bước chuẩn hóa an toàn rỗng sau khi giải tuần tự hóa nhằm loại bỏ hoàn toàn nguy cơ phát sinh ngoại lệ khi mở lại cuộc hội thoại cũ.
+
+\section{Hiện thực Đồng hồ Tập trung Pomodoro chạy nền}
+
+\subsection{Cơ chế đếm ngược đơn điệu chống lệch nhịp (\texttt{PomodoroTimerEngine})}
+Một lỗi phổ biến khi lập trình đồng hồ đếm ngược trên di động là dùng vòng lặp \texttt{delay(1000)} rồi giảm biến đếm \texttt{seconds--}. Khi hệ điều hành tiết kiệm năng lượng hoặc luồng nền bị trễ nhịp lập lịch vài trăm mili-giây mỗi chu kỳ, đồng hồ sẽ bị chậm dần hàng phút sau một phiên 25 phút.
+
+Để giải quyết triệt để vấn đề này, \texttt{PomodoroTimerEngine} sử dụng đồng hồ phần cứng đơn điệu \texttt{SystemClock.elapsedRealtime()} (đồng hồ tính từ lúc khởi động nhân Linux, tiếp tục tăng chính xác ngay cả khi CPU đi vào trạng thái ngủ sâu \textit{deep sleep}). Khi bắt đầu phiên, Engine chốt mốc đích \texttt{targetEndElapsedRealtime = now + totalMillis}; mỗi nhịp \texttt{tick()} chỉ cần lấy hiệu số giữa mốc đích và thời gian thực tại thời điểm đó (Đoạn mã \ref{lst:pomodoro_engine}).
+
+\begin{lstlisting}[caption={Cơ chế tính thời gian còn lại chống trôi (anti-drift) trong PomodoroTimerEngine.kt}, label={lst:pomodoro_engine}]
+fun tick(): PomodoroSnapshot {
+    val current = currentSnapshot
+    if (current.state != PomodoroTimerState.RUNNING) return current
+
+    val remaining = (current.targetEndElapsedRealtime - elapsedRealtimeProvider())
+        .coerceAtLeast(0L)
+    return if (remaining <= 0L) {
+        finishSession(completed = true)
+    } else {
+        val updated = current.copy(remainingMillis = remaining)
+        _snapshot.value = updated
+        updated
+    }
+}
+\end{lstlisting}
+
+\subsection{Dịch vụ tiền cảnh và Giao dịch ghi nhận phiên nguyên tử}
+Lớp \texttt{PomodoroService} kế thừa \texttt{Service} của Android, đăng ký loại dịch vụ tiền cảnh \texttt{foregroundServiceType="specialUse"} hợp lệ trên Android 14/15 \cite{android_fgs}. Dịch vụ duy trì thông báo điều khiển trực tiếp với các nút hành động (\textit{Pause, Resume, Skip, Stop}) và đặt thêm một báo thức đánh thức \texttt{ELAPSED\_REALTIME\_WAKEUP} dự phòng đúng vào thời điểm hết phiên để đánh thức CPU ngay cả khi màn hình đã khóa lâu.
+
+Để tránh việc nhiều luồng (vòng lặp \texttt{tick()} và bộ nhận báo thức dự phòng) cùng phát hiện phiên kết thúc dẫn đến phát âm báo hai lần hoặc cộng trùng số phút tập trung, đối tượng \texttt{PomodoroCompletionTracker} kiểm soát cờ khóa theo từng \texttt{completionId} tăng dần. Khi một phiên \texttt{FOCUS} hoàn tất trọn vẹn (\texttt{isCompleted = true}), phương thức \texttt{PomodoroDao.recordCompletedSession} thực thi trong một khối \texttt{@Transaction} nguyên tử: vừa chèn bản ghi lịch sử vào bảng \texttt{pomodoro\_sessions}, vừa tăng \texttt{completedPomodoros} và cộng dồn \texttt{totalFocusTimeMinutes} vào đúng công việc đang chọn trong bảng \texttt{tasks}.
+
+\section{Hiện thực Hệ thống Nhắc việc Chính xác và Phục hồi Tự động}
+
+\subsection{Cơ chế báo thức kép với \texttt{AlarmManager.setAlarmClock}}
+Một yêu cầu thực tiễn khắt khe trên các thiết bị vật lý chạy Android 12--15 (như OPPO ColorOS, Samsung OneUI hay Xiaomi HyperOS) là các lệnh đặt lịch thông thường (\texttt{setExactAndAllowWhileIdle}) vẫn có thể bị hệ thống gom nhóm trì hoãn từ 5--15 phút để tối ưu pin, hoặc kênh thông báo mặc định bị hạ mức ưu tiên khiến không hiển thị hộp thoại nổi (\textit{heads-up banner}).
+
+Để khắc phục triệt để hiện tượng này trong phiên bản phát hành chính thức (\textit{Release APK}), hệ thống kết hợp đồng bộ bốn giải pháp kỹ thuật chuẩn xác \cite{android_alarms}:
+\begin{enumerate}
+    \item \textbf{Cấp quyền báo thức chuẩn xác:} Khai báo đầy đủ bộ quyền \texttt{POST\_NOTIFICATIONS}, \texttt{SCHEDULE\_EXACT\_ALARM} và \texttt{USE\_EXACT\_ALARM} trong \texttt{AndroidManifest.xml} phù hợp với bản chất ứng dụng quản lý lịch biểu và nhắc việc cá nhân.
+    \item \textbf{Tách biệt hai luồng báo thức độc lập trên mỗi công việc:} Trong \texttt{AlarmScheduler}, mỗi công việc có hạn giờ được đặt hai báo thức riêng biệt không ghi đè lẫn nhau nhờ độ lệch mã yêu cầu (\texttt{DUE\_REQUEST\_OFFSET = 1\_000\_000}):
+    \begin{itemize}
+        \item \texttt{ACTION\_REMINDER} (\texttt{requestCode = taskId}): Nổ tại thời điểm $T_{\text{due}} - \Delta_{\text{reminder}}$ (ví dụ trước 5 phút, 15 phút hoặc 30 phút) để nhắc người dùng chuẩn bị.
+        \item \texttt{ACTION\_TASK\_DUE} (\texttt{requestCode = taskId + 1\_000\_000}): Nổ chính xác tại đầu phút đến hạn $T_{\text{due}}$ (\texttt{HH:mm:00.000}) nếu công việc vẫn chưa được hoàn thành.
+    \end{itemize}
+    \item \textbf{Sử dụng \texttt{setAlarmClock}:} Khi hệ thống cho phép đặt báo thức chính xác, \texttt{AlarmScheduler} đăng ký thông qua phương thức \texttt{AlarmManager.\allowbreak setAlarm\allowbreak Clock(\allowbreak AlarmClockInfo, alarm)} --- mức ưu tiên cao nhất trên Android, đánh thức thiết bị đúng từng giây khỏi trạng thái Doze.
+    \item \textbf{Kênh thông báo mức \texttt{IMPORTANCE\_HIGH} \& \texttt{CATEGORY\_ALARM}:} \texttt{NotificationHelper} khởi tạo kênh \texttt{task\_reminders\_v2} với âm báo, rung mặc định (\texttt{DEFAULT\_ALL}) và phân loại \texttt{NotificationCompat.CATEGORY\_ALARM}, đảm bảo thông báo bật sáng rõ ràng trên màn hình thật.
+\end{enumerate}
+
+\begin{lstlisting}[caption={Lập lịch báo thức kép chuẩn xác trong AlarmScheduler.kt và đồng bộ trạng thái quá hạn}, label={lst:alarm_scheduler}]
+fun schedule(context: Context, taskId: Int, triggerAt: Long): Boolean =
+    scheduleAlarm(context, taskId, taskId, ACTION_REMINDER, triggerAt)
+
+fun scheduleDue(context: Context, taskId: Int, dueAt: Long): Boolean =
+    scheduleAlarm(context, taskId, taskId + DUE_REQUEST_OFFSET, ACTION_TASK_DUE, dueAt)
+
+// Inside scheduleAlarm(...)
+if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()) {
+    val showIntent = PendingIntent.getActivity(
+        context, requestCode, Intent(context, MainActivity::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    manager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, showIntent), alarm)
+    return true
+}
+\end{lstlisting}
+
+\subsection{Đồng bộ trạng thái Quá hạn trực tiếp và Phục hồi sau khởi động máy}
+Khi \texttt{AlarmReceiver} nhận sự kiện \texttt{ACTION\_TASK\_DUE}, bên cạnh việc sử dụng \texttt{goAsync()} để kiểm tra công việc chưa hoàn thành và phát thông báo quá hạn, bộ nhận còn tự động cập nhật \texttt{status = TaskStatus.OVERDUE} vào Room DB rồi gọi \texttt{WidgetUpdater}. Đồng thời, \texttt{HomeViewModel} duy trì một bộ kích hoạt làm mới theo từng đầu phút (\textit{minute-boundary ticker}) để thẻ chỉ số \textbf{Overdue} trên màn hình chính luôn nhảy số tức thì ngay khi bước qua giờ hạn mà không cần người dùng tải lại trang.
+
+Ngoài ra, vì toàn bộ lịch trong \texttt{AlarmManager} của Android đều bị xóa sạch khỏi bộ nhớ RAM khi tắt nguồn điện thoại, hai bộ nhận \texttt{BootReceiver} (lắng nghe \texttt{BOOT\_COMPLETED}, \texttt{MY\_PACKAGE\_REPLACED}) và \texttt{TimeChangeReceiver} (lắng nghe đổi giờ hệ thống hoặc múi giờ) sẽ tự động kích hoạt \texttt{TaskReminderRecovery.rescheduleAll(context)} để quét lại CSDL và đăng ký lại toàn bộ các mốc nhắc việc cũng như báo thức bảo vệ Streak trong tương lai.
+
+\section{Hiện thực Gamification (Streak \& 21 Huy hiệu) và Thống kê Đa kỳ}
+
+\subsection{Chuỗi ngày liên tiếp (\texttt{StreakCalculator}) và Hệ thống 21 Huy hiệu}
+Để biến việc hoàn thành nhiệm vụ khô khan thành động lực tích cực mỗi ngày, \texttt{Streak\allowbreak Calculator} và \texttt{BadgesViewModel} quy chiếu mốc thời gian \texttt{completedAt} của các công việc đã xong về tập hợp ngày địa phương \texttt{Set<LocalDate>}, từ đó tính toán chính xác chuỗi hiện tại (\texttt{currentStreak}) và kỷ lục cao nhất (\texttt{bestStreak}). Vào mỗi buổi tối (mặc định 20:00), \texttt{StreakProtectionManager} kiểm tra điều kiện \texttt{currentStreak > 0 \&\& !completedToday} để phát cảnh báo nhắc nhở người dùng hoàn thành ít nhất 1 nhiệm vụ trước nửa đêm nhằm giữ vững chuỗi ngày liên tiếp.
+
+Hệ thống thành tựu bao gồm tổng cộng \textbf{21 huy hiệu cột mốc} được chia đều thành 3 hạng mục trực quan như tổng hợp trong Bảng \ref{tab:badges_catalog}.
+
+\begin{table}[htbp]
+\centering
+\caption{Danh mục 21 huy hiệu thành tựu (Milestone Badges) trong hệ thống TaskFlow}
+\label{tab:badges_catalog}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabularx}{\textwidth}{|L{3.5cm}|L{4.8cm}|Y|}
+\hline
+\textbf{Nhóm hạng mục} & \textbf{Danh sách các cấp huy hiệu} & \textbf{Điều kiện mở khóa tự động trong \texttt{BadgesViewModel}} \\
+\hline
+\textbf{1. Streak Milestones} \newline (7 huy hiệu duy trì thói quen) & \textit{Starter} (3d), \textit{Sparkstarter} (7d), \textit{Streaker} (30d), \textit{Achiever} (50d), \textit{Champion} (100d), \textit{Legend} (200d), \textit{Master} (365d). & Mở khóa lũy tiến khi kỷ lục chuỗi ngày liên tiếp \texttt{bestStreak} đạt tương ứng các mốc $3, 7, 30, 50, 100, 200$ và $365$ ngày. \\
+\hline
+\textbf{2. Task Completion} \newline (7 huy hiệu khối lượng công việc) & \textit{Novice} (10), \textit{Doer} (50), \textit{Achiever} (100), \textit{Executor} (250), \textit{Expert} (500), \textit{Champion} (1000), \textit{Task Master} (2000). & Mở khóa khi tổng số lượng nhiệm vụ hoàn thành tích lũy \texttt{totalCompletedCount} chạm các ngưỡng từ $10$ đến $2.000$ công việc. \\
+\hline
+\textbf{3. Special Badges} \newline (7 huy hiệu thử thách đặc biệt) & \textit{Comeback Kid}, \textit{Hard Worker}, \textit{Early Bird}, \textit{Night Owl}, \textit{Month Conqueror}, \textit{Unstoppable}, \textit{Ultimate Master}. & Khôi phục lại chuỗi $\ge 7$ ngày; xong $\ge 10$ việc ưu tiên \texttt{HIGH}/\texttt{URGENT}; xong $\ge 50$ việc trước 09:00 sáng hoặc sau 21:00 tối; hoạt động $\ge 28$ ngày; đạt $\ge 100$ task; hoặc đạt đồng thời 365 ngày Streak \& 2.000 task. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Phân tích thống kê đa chiều (\texttt{StatsViewModel})}
+Trên màn hình \textbf{Statistics}, \texttt{StatsViewModel} kết hợp luồng dữ liệu từ cả \texttt{TaskRepository} và \texttt{PomodoroRepository} thông qua toán tử \texttt{combine} của Kotlin Flow để đồng bộ hóa hai bộ lọc độc lập:
+\begin{itemize}
+    \item \textbf{Thống kê tiến độ công việc:} Hiển thị thẻ tổng quan hoàn thành, biểu đồ cột số lượng công việc hoàn thành theo từng ngày trong tuần hoặc theo tuần trong tháng, và tỷ lệ phân bổ theo mức độ ưu tiên.
+    \item \textbf{Thống kê thời lượng tập trung Pomodoro:} Hỗ trợ chuyển đổi linh hoạt giữa hai kỳ hạn \textbf{Weekly} (7 ngày của tuần hiện tại) và \textbf{Monthly} (chia thành 4 tuần trong tháng hiện tại), tự động truy vấn \texttt{PomodoroDao} trong khoảng thời gian \texttt{[startMillis, endMillis]} để tổng hợp chính xác số giờ tập trung, số phiên \texttt{FOCUS} hoàn tất và bảng xếp hạng các đầu việc tiêu tốn nhiều thời gian tập trung nhất (\textit{Top Focused Tasks}).
+\end{itemize}
+
+\section{Hiện thực Tiện ích Màn hình chính, Bảo mật và Sao lưu Dữ liệu}
+
+\subsection{App Widget hai chiều ngoài màn hình chính (\texttt{TaskWidgetProvider})}
+Để người dùng nắm bắt nhanh công việc trong ngày ngay khi mở sáng điện thoại mà không cần khởi chạy ứng dụng chính, \texttt{TaskWidgetProvider} kết hợp cùng dịch vụ \texttt{TaskWidgetService} (\texttt{RemoteViewsService.RemoteViewsFactory}) truy vấn danh sách công việc đến hạn hôm nay (hoặc đang quá hạn) để kết xuất lên màn hình chính. Mỗi dòng công việc trên Widget đều gắn \texttt{PendingIntent} truyền phát hành động \texttt{ACTION\_COMPLETE\_TASK}; khi người dùng chạm vào ô kiểm ngay trên Widget, bộ nhận xử lý hoàn thành công việc (bao gồm cả việc tự động sinh kỳ lặp tiếp theo qua \texttt{TaskCompletionHelper}) và làm mới lại danh sách hiển thị tức thì.
+
+\subsection{Bảo mật lớp hai bằng Mã PIN SHA-256 và Sinh trắc học Vân tay}
+Đối với người dùng lưu trữ các kế hoạch cá nhân nhạy cảm, ứng dụng cung cấp lớp khóa bảo vệ riêng biệt độc lập với tài khoản đám mây \cite{android_biometric}:
+\begin{itemize}
+    \item \textbf{Băm mật mã một chiều (\texttt{PinManager}):} Tuyệt đối không lưu mã PIN 4 chữ số ở dạng văn bản thuần (\textit{plaintext}). Mã PIN được băm bằng thuật toán mật mã chuẩn \texttt{MessageDigest.\allowbreak getInstance("SHA-256")} sang chuỗi thập lục phân 64 ký tự trước khi ghi vào bộ nhớ \texttt{taskflow\_security\_prefs}.
+    \item \textbf{Xác thực vân tay (\texttt{BiometricAuthHelper}):} Bọc giao diện chuẩn hệ thống \texttt{Biometric\allowbreak Prompt} của AndroidX (\texttt{BIOMETRIC\_STRONG} hoặc \texttt{BIOMETRIC\_WEAK}), cho phép mở khóa một chạm bằng cảm biến vân tay phần cứng hoặc tự động lùi về màn hình bàn phím số \texttt{SetPinScreen} khi thiết bị chưa đăng ký dữ liệu sinh trắc học.
+\end{itemize}
+
+\subsection{Sao lưu tệp JSON và Quy trình kiểm định 5 bước (\texttt{BackupValidator})}
+Trong phân hệ quản trị dữ liệu (\texttt{BackupManager}), người dùng có thể xuất toàn bộ danh sách công việc ra tệp định dạng chuẩn \texttt{.json} thông qua trình chọn tệp hệ thống (\textit{Storage Access Framework --- SAF}) và khôi phục lại theo hai chế độ tự chọn: \textbf{Gộp thêm (\textit{Merge})} hoặc \textbf{Thay thế toàn bộ (\textit{Replace})}.
+
+Để ngăn chặn hoàn toàn rủi ro người dùng chọn nhầm tệp hỏng hoặc tệp JSON ngoại lai làm lỗi cơ sở dữ liệu Room, lớp \texttt{BackupValidator} áp dụng quy trình kiểm định nghiêm ngặt gồm \textbf{05 bước tuần tự} trước khi cho phép bất kỳ lệnh ghi nào diễn ra:
+\begin{enumerate}
+    \item \textbf{Kiểm tra cú pháp JSON (\textit{Syntax Check}):} Phân tích chuỗi đầu vào qua \texttt{JsonParser.\allowbreak parseString}, loại bỏ ngay các tệp rỗng hoặc gãy cấu trúc ngoặc.
+    \item \textbf{Kiểm tra cấu trúc gốc (\textit{Root Structure}):} Xác nhận gốc tài liệu là mảng danh sách công việc hoặc đối tượng gói chứa mảng trường \texttt{"tasks"} hợp lệ.
+    \item \textbf{Kiểm tra trường bắt buộc (\textit{Required Fields}):} Đảm bảo mọi phần tử công việc đều có thuộc tính \texttt{title} khác rỗng và đúng kiểu chuỗi ký tự.
+    \item \textbf{Kiểm tra miền giá trị kiểu liệt kê (\textit{Enum Domain Check}):} Đối chiếu các trường \texttt{priority}, \texttt{status} và \texttt{recurrenceType} phải nằm trong tập hằng số hợp lệ của hệ thống.
+    \item \textbf{Kiểm tra giới hạn độ dài an toàn (\textit{Bounds Validation}):} Chặn các bản ghi dị thường có tiêu đề vượt quá $300$ ký tự hoặc mô tả vượt quá $5.000$ ký tự, bảo vệ bộ nhớ đệm SQLite CursorWindow của Android.
+\end{enumerate}

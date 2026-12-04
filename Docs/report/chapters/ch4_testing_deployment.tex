@@ -1,0 +1,178 @@
+\chapter{Kiểm thử, Đánh giá Thực nghiệm và Triển khai}
+
+\section{Chiến lược đảm bảo chất lượng phần mềm}
+Để đảm bảo ứng dụng \textbf{TaskFlow} vận hành ổn định, chính xác và không phát sinh lỗi hồi quy (\textit{regression bugs}) khi tích hợp nhiều phân hệ bất đồng bộ, nhóm thực hiện áp dụng chiến lược kiểm thử đa tầng kết hợp giữa \textbf{Kiểm thử đơn vị tự động trên máy ảo JVM (\textit{Automated Local Unit Testing})} và \textbf{Kiểm thử tích hợp thực nghiệm trên thiết bị vật lý (\textit{On-Device System Testing})} \cite{android_testing, junit4_docs}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    stage/.style={rectangle, rounded corners=5pt, draw={rgb,255:red,30;green,64;blue,175}, thick, fill={rgb,255:red,239;green,246;blue,255}, text width=3.1cm, minimum height=1.35cm, align=center, font=\footnotesize\bfseries, text=black},
+    arr/.style={-{Stealth[length=2.4mm]}, thick, color={rgb,255:red,30;green,64;blue,175}}
+]
+    \node[stage] (s1) {1. Kiểm tra Tĩnh\\\normalfont\scriptsize KSP SQL Check \& Kotlin Null-Safety};
+    \node[stage, right=0.65cm of s1] (s2) {2. Unit Testing\\\normalfont\scriptsize 10 bộ test JUnit 4 (57 Test Cases)};
+    \node[stage, right=0.65cm of s2] (s3) {3. Kiểm thử Thực tế\\\normalfont\scriptsize Máy ảo API 35 \& Máy thật Android};
+    \node[stage, right=0.65cm of s3] (s4) {4. Đóng gói \& Phát hành\\\normalfont\scriptsize APK v1.0, GitHub Release \& Mã QR};
+
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
+\end{tikzpicture}%
+}
+\caption{Quy trình kiểm thử chất lượng và phát hành gói cài đặt của dự án TaskFlow}
+\label{fig:qa_pipeline}
+\end{figure}
+
+Quy trình 04 giai đoạn tại Hình \ref{fig:qa_pipeline} giúp phát hiện sớm các sai sót logic ngay từ lúc biên dịch câu lệnh truy vấn Room, xác minh độc lập toàn bộ phép tính ngày tháng và luồng trạng thái \texttt{ViewModel}, trước khi kiểm chứng các đặc tả hệ thống nhạy cảm trên phần cứng thực tế (báo thức đánh thức màn hình khóa, dịch vụ nền Pomodoro, sinh trắc học vân tay và Trợ lý AI trực tuyến).
+
+\section{Kiểm thử đơn vị tự động (Automated Unit Testing)}
+
+\subsection{Phương pháp kiểm thử bất đồng bộ trên JVM}
+Các lớp \texttt{ViewModel} và bộ tính toán thời gian của dự án được viết tách biệt khỏi \texttt{Context} của hệ điều hành Android, cho phép thực thi bộ kiểm thử tốc độ cao trực tiếp trên máy chủ phát triển thông qua lệnh \texttt{./gradlew testDebugUnitTest}. Để kiểm soát các luồng \texttt{viewModelScope} sử dụng \texttt{Dispatchers.Main}, nhóm sử dụng thư viện \texttt{kotlinx-coroutines-test} (\texttt{StandardTest\allowbreak Dispatcher}, \texttt{UnconfinedTest\allowbreak Dispatcher} và \texttt{runTest}) kết hợp kho dữ liệu giả lập trong bộ nhớ (\textit{In-Memory Fake Repository}) nhằm kiểm tra chính xác chuỗi phát trạng thái của \texttt{StateFlow} mà không bị phụ thuộc độ trễ đĩa cứng \cite{android_testing}.
+
+\subsection{Tổng hợp 10 bộ kiểm thử đơn vị trong mã nguồn}
+Trong thư mục kiểm thử \texttt{Code/app/src/test/\allowbreak java/com/team/\allowbreak taskmanagementapp/}, nhóm đã xây dựng tổng cộng \textbf{10 lớp kiểm thử tự động với 57 kịch bản kiểm thử (\texttt{@Test})} bao phủ toàn diện các phân hệ cốt lõi như thống kê tại Bảng \ref{tab:unit_test_suites}.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp 10 bộ kiểm thử đơn vị tự động (57 Test Cases) trong dự án TaskFlow}
+\label{tab:unit_test_suites}
+\renewcommand{\arraystretch}{1.22}
+{\footnotesize
+\begin{tabularx}{\textwidth}{|L{5.1cm}|C{1.1cm}|Y|C{1.6cm}|}
+\hline
+\textbf{Tên tệp kiểm thử} & \textbf{Số TC} & \textbf{Phạm vi nghiệp vụ được kiểm chứng tự động} & \textbf{Kết quả} \\
+\hline
+\texttt{RecurrenceHelperTest.kt} & 11 & Tính ngày đến hạn kế tiếp cho chu kỳ \texttt{DAILY}, \texttt{WEEKLY}, \texttt{MONTHLY}, \texttt{YEARLY}; bảo toàn giờ/phút; xử lý ngày cuối tháng (31/01 $\rightarrow$ 28/02, năm nhuận 29/02); chặn khi chạm \texttt{repeatEndDate} hoặc \texttt{repeatLimitCount}. & \textbf{PASS} (11/11) \\
+\hline
+\texttt{CalendarDateHelperTest.kt} & 10 & Sinh lưới lịch 42 ô cho từng tháng, chuẩn hóa mốc \texttt{00:00:00} đầu ngày, ánh xạ dấu chấm chỉ báo công việc lên đúng ngày địa phương và chuyển tháng liền kề. & \textbf{PASS} (10/10) \\
+\hline
+\texttt{TaskDetailViewModelTest.kt} & 9 & Tải thông tin chi tiết công việc theo \texttt{taskId}, xử lý trường hợp bản ghi không tồn tại, chuyển đổi trạng thái hoàn thành/mở lại và xóa bản ghi từ màn hình chi tiết. & \textbf{PASS} (9/9) \\
+\hline
+\texttt{StatsViewModelTest.kt} & 6 & Tổng hợp tỷ lệ hoàn thành, phân nhóm theo mức ưu tiên và lọc thống kê phiên tập trung Pomodoro theo kỳ hạn Tuần (\textit{Weekly}) và Tháng (\textit{Monthly}). & \textbf{PASS} (6/6) \\
+\hline
+\texttt{AddEditTaskViewModelTest.kt} & 5 & Kiểm tra ràng buộc tiêu đề không rỗng, khởi tạo công việc mới, nạp dữ liệu chỉnh sửa và lưu cấu hình nhắc trước hạn / lặp lại. & \textbf{PASS} (5/5) \\
+\hline
+\texttt{RecurringTask\allowbreak GenerationTest.kt} & 5 & Kiểm chứng luồng khép kín khi đánh dấu xong một công việc lặp: tự động chèn kỳ kế tiếp vào kho dữ liệu và thu hồi kỳ tương lai khi người dùng bỏ chọn hoàn thành. & \textbf{PASS} (5/5) \\
+\hline
+\texttt{TaskReminderTimingTest.kt} & 5 & Tính chính xác mili-giây nổ báo nhắc trước hạn ($T_{\text{due}} - \Delta$) và mốc cảnh báo đúng đầu phút đến hạn (\texttt{HH:mm:00.000}), bao gồm kịch bản chỉnh sửa lại công việc đang quá hạn trong ngày. & \textbf{PASS} (5/5) \\
+\hline
+\texttt{TaskCompletionTest.kt} & 3 & Đóng dấu mốc thời gian \texttt{completedAt} khi hoàn thành công việc và đặt lại về \texttt{null} khi khôi phục trạng thái \texttt{TODO}. & \textbf{PASS} (3/3) \\
+\hline
+\texttt{TaskDeleteTest.kt} & 2 & Xác minh thao tác xóa công việc đơn lẻ và dọn sạch dữ liệu liên quan trong kho lưu trữ. & \textbf{PASS} (2/2) \\
+\hline
+\texttt{ConvertersTest.kt} & 1 & Kiểm tra ánh xạ hai chiều bảo toàn toàn bộ hằng số \texttt{Priority}, \texttt{TaskStatus}, \texttt{RecurrenceType}, \texttt{SessionType} của Room. & \textbf{PASS} (1/1) \\
+\hline
+\multicolumn{1}{|r|}{\textbf{Tổng cộng toàn bộ Suite:}} & \textbf{57} & \textbf{100\% kịch bản kiểm thử đơn vị vượt qua tự động trên JVM} & \textbf{100\% PASS} \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+Đoạn mã \ref{lst:reminder_timing_test} trích dẫn một ca kiểm thử thực tế trong \texttt{TaskReminderTimingTest.kt} dùng để xác minh chính xác cả hai mốc thời gian báo nhắc trước 5 phút (lúc 01:05) và mốc đến hạn (lúc 01:10) khi người dùng cập nhật lại một công việc từng bị quá hạn trong cùng ngày.
+
+\begin{lstlisting}[caption={Kiểm thử đơn vị xác minh mốc nổ báo nhắc và đến hạn trong TaskReminderTimingTest.kt}, label={lst:reminder_timing_test}]
+@Test
+fun `editing an overdue task to future time schedules both 5m reminder and due alarm`() {
+    val dueDate = dateMillis(2026, Calendar.DECEMBER, 4, 0, 0)
+    val dueTime = dateMillis(1970, Calendar.JANUARY, 1, 1, 10)
+    val editedTask = Task(
+        id = 42, title = "Tap gian co & hit tho sau",
+        dueDate = dueDate, dueTime = dueTime,
+        reminderMinutes = 5, status = TaskStatus.TODO, isCompleted = false
+    )
+    assertEquals(dateMillis(2026, Calendar.DECEMBER, 4, 1, 5),
+        TaskReminderTiming.reminderAt(editedTask))
+    assertEquals(dateMillis(2026, Calendar.DECEMBER, 4, 1, 10),
+        TaskReminderTiming.dueAt(editedTask))
+}
+\end{lstlisting}
+
+\section{Kiểm thử tích hợp và Thực nghiệm trên thiết bị thật}
+
+Bên cạnh kiểm thử tự động trên JVM, nhóm tiến hành cài đặt bản đóng gói độc lập (\texttt{APK}) lên thiết bị di động vật lý chạy Android thực tế để đánh giá toàn diện trải nghiệm người dùng, khả năng tương tác với dịch vụ đám mây Firebase/Gemini và hành vi của hệ thống báo thức khi khóa màn hình. Bảng \ref{tab:system_test_cases} trình bày các kịch bản kiểm thử tích hợp trọng tâm.
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.16}
+\begin{longtable}{|L{1.2cm}|L{2.9cm}|L{4.4cm}|L{3.7cm}|C{1.2cm}|}
+\caption{Kết quả kiểm thử tích hợp chức năng và phi chức năng trên thiết bị thực tế} \label{tab:system_test_cases} \\
+\hline
+\textbf{Mã TC} & \textbf{Hạng mục kiểm thử} & \textbf{Các bước thao tác thực nghiệm} & \textbf{Kết quả quan sát thực tế} & \textbf{Đánh giá} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Mã TC} & \textbf{Hạng mục kiểm thử} & \textbf{Các bước thao tác thực nghiệm} & \textbf{Kết quả quan sát thực tế} & \textbf{Đánh giá} \\
+\hline
+\endhead
+\hline
+\endfoot
+\textbf{ST-01} & Đăng nhập Google \& Email/Password & Đăng ký tài khoản mới, đăng xuất và đăng nhập lại qua Google Sign-In một chạm. & Xác thực thành công dưới 2 giây, hiển thị đúng tên và ảnh đại diện trên Dashboard \& Settings. & \textbf{Đạt} \\
+\hline
+\textbf{ST-02} & Trợ lý AI tạo hàng loạt công việc & Nhập câu lệnh tiếng Việt yêu cầu tạo lịch công việc ngẫu nhiên cho từng ngày từ 27/11 đến 31/12. & Gemini sinh phản hồi tự nhiên, \texttt{AiActionExecutor} tự lưu đủ 35 công việc vào Room DB, không trùng giờ. & \textbf{Đạt} \\
+\hline
+\textbf{ST-03} & Báo thức nhắc trước 5 phút \& đến hạn trên bản APK & Cài tệp APK độc lập lên máy thật, tạo/sửa công việc hạn \texttt{01:10} kèm nhắc trước 5 phút rồi khóa màn hình. & Đúng \texttt{01:05:00} nổ thông báo nhắc trước kèm chuông/rung; đúng \texttt{01:10:00} nổ cảnh báo đến hạn và tăng thẻ \textbf{Overdue}. & \textbf{Đạt} \\
+\hline
+\textbf{ST-04} & Phục hồi báo thức sau khởi động lại & Đặt công việc có hẹn giờ trong tương lai, tắt nguồn và khởi động lại thiết bị Android. & \texttt{BootReceiver} kích hoạt \texttt{TaskReminder\allowbreak Recovery}, báo thức vẫn nổ chính xác đúng giờ hẹn. & \textbf{Đạt} \\
+\hline
+\textbf{ST-05} & Pomodoro chạy nền khi tắt màn hình & Chọn 1 công việc, bấm \textbf{Start} phiên 25 phút, khóa màn hình 10 phút rồi mở lại đối chiếu. & Thanh thông báo cập nhật chuẩn xác không trễ nhịp; khi hết giờ phát chuông đúng 1 lần và cộng 25 phút vào task. & \textbf{Đạt} \\
+\hline
+\textbf{ST-06} & Tương tác hai chiều Home Widget & Thêm Widget TaskFlow ra màn hình chính điện thoại, nhấn ô kiểm hoàn thành một công việc. & Công việc biến mất khỏi danh sách cần làm trên Widget, đồng thời mở khóa tiến độ Streak trong ứng dụng. & \textbf{Đạt} \\
+\hline
+\textbf{ST-07} & Khóa mã PIN \& Cảm biến vân tay & Bật khóa bảo mật, đặt mã PIN 4 số, thoát ứng dụng rồi mở lại và chạm cảm biến vân tay. & Hiển thị hộp thoại \texttt{BiometricPrompt} chuẩn hệ thống, mở khóa tức thì khi vân tay hợp lệ; chặn khi nhập sai PIN. & \textbf{Đạt} \\
+\hline
+\textbf{ST-08} & Kiểm định tệp sao lưu JSON lỗi & Thử khôi phục một tệp JSON bị cắt cụt cú pháp hoặc chứa giá trị \texttt{priority} sai quy cách. & \texttt{BackupValidator} chặn ngay ở bước kiểm tra, báo lỗi rõ ràng và giữ nguyên toàn vẹn dữ liệu hiện hành. & \textbf{Đạt} \\
+\hline
+\end{longtable}
+}
+
+\section{Kết quả giao diện thực tế và Triển khai phát hành}
+
+\subsection{Minh họa kết quả vận hành thực tế của ứng dụng}
+Hình \ref{fig:real_app_screens} trình bày hai giao diện vận hành thực tế được chụp trực tiếp trên điện thoại thật: bên trái là màn hình chính (\textbf{Home Dashboard}) hiển thị lời chào cá nhân hóa, bộ đếm thống kê trực quan (\textit{Total Tasks, Completed, Pending, Overdue}), chuỗi ngày hoàn thành 7 ngày, danh sách công việc hôm nay và nút nổi kích hoạt Trợ lý AI; bên phải là màn hình \textbf{Chi tiết công việc} thể hiện đầy đủ tiêu đề, mô tả, hạn ngày/giờ, mức ưu tiên, trạng thái quá hạn trực tiếp, nhắc trước 30 phút và chế độ lặp lại.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.46\textwidth}
+    \centering
+    \setlength{\fboxsep}{1.5pt}
+    \fbox{\includegraphics[height=8.4cm,keepaspectratio]{screen_home.jpg}}
+    \par\vspace{4pt}
+    {\footnotesize (a) Màn hình chính (Home Dashboard \& Streak)}
+\end{minipage}
+\hfill
+\begin{minipage}{0.46\textwidth}
+    \centering
+    \setlength{\fboxsep}{1.5pt}
+    \fbox{\includegraphics[height=8.4cm,keepaspectratio]{screen_task_detail_full.jpg}}
+    \par\vspace{4pt}
+    {\footnotesize (b) Màn hình Chi tiết công việc (Task Details)}
+\end{minipage}
+\caption{Giao diện vận hành thực tế của ứng dụng TaskFlow trên thiết bị Android}
+\label{fig:real_app_screens}
+\end{figure}
+
+\subsection{Đóng gói APK, Phát hành GitHub Releases và Mã QR cài đặt nhanh}
+Sau khi hoàn tất kiểm thử và tối ưu hóa tài nguyên biểu tượng thích ứng (\textit{Adaptive Icon} chuẩn Android 8.0+ gồm lớp nền gradient, lớp tiền cảnh vector sắc nét và biểu tượng đơn sắc \textit{monochrome} cho Android 13+), ứng dụng được đóng gói thành tệp cài đặt \texttt{TaskFlow-v1.0.apk} và công bố chính thức trên trang \textbf{GitHub Releases} của dự án.
+
+Để thuận tiện cho giảng viên hướng dẫn và người dùng cuối trải nghiệm thực tế ngay trên điện thoại cá nhân mà không cần kết nối cáp gỡ lỗi qua máy tính, nhóm đã khởi tạo mã phản hồi nhanh (\textbf{QR Code}) trỏ trực tiếp tới đường dẫn tải gói cài đặt phiên bản \texttt{v1.0} như trình bày ở Hình \ref{fig:release_qr}.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{0.36\textwidth}
+    \centering
+    \includegraphics[width=3.6cm,keepaspectratio]{taskflow_logo.png}
+    \par\vspace{4pt}
+    {\footnotesize \textbf{Biểu tượng ứng dụng TaskFlow}}
+\end{minipage}
+\hspace{1.0cm}
+\begin{minipage}{0.42\textwidth}
+    \centering
+    \setlength{\fboxsep}{4pt}
+    \fbox{\includegraphics[width=3.8cm,keepaspectratio]{taskflow_qr.png}}
+    \par\vspace{4pt}
+    {\footnotesize \textbf{Quét mã QR tải trực tiếp \texttt{TaskFlow-v1.0.apk}}}
+\end{minipage}
+\caption{Biểu tượng nhận diện chính thức và Mã QR tải gói cài đặt phát hành trên GitHub Releases}
+\label{fig:release_qr}
+\end{figure}
